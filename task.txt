@@ -1,0 +1,126 @@
+Write docker-compose.yml (and Dockerfile) that starts all three infrastructure services. Each service must have a health check so that dependent services and the CI readiness loop can wait for genuine readiness rather than just process start.
+Requirements:
+
+Services: mongo (MongoDB), postgres (PostgreSQL 15+), kafka (a KRaft-mode image, for example Confluent Platform) — pin an image version for each instead of latest
+KRaft mode needs a cluster id plus node id, process roles, controller quorum voters and listener settings, or the broker will not start — see Hint 2 for a complete service definition
+Health checks on every service:
+MongoDB: mongosh --eval "db.adminCommand('ping')"
+PostgreSQL: pg_isready -U budget
+Kafka: nc -z localhost 9092 or equivalent broker readiness check
+Named volumes for data persistence across restarts
+Kafka dual-listener configuration: PLAINTEXT://kafka:9092 for Docker-internal communication, EXTERNAL://localhost:9094 for host-side tools
+PostgreSQL initialises with a budget database and budget user
+
+Also add symfony framework
+
+Additional task - in this study project I will do tasts step by step so add .gitkeep so I can track empty folders
+
+Hint 2: Kafka dual-listener and Docker networking
+Reveal after 15+ minutes of being stuck on Kafka connectivity The classic Kafka Docker trap: when a client connects, Kafka sends back metadata telling the client which address to use for actual data exchange. If KAFKA_ADVERTISED_LISTENERS points to localhost:9092, clients inside the Docker network receive that metadata and then try to connect to localhost — which resolves to themselves, not to Kafka.
+
+Use two listeners:
+
+KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,EXTERNAL://0.0.0.0:9094,CONTROLLER://0.0.0.0:9093
+KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:9094
+KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+Your application's local default is localhost:9094 (the EXTERNAL listener, reachable from the host). Only clients inside the Docker or CI network — the CI job, other containers — use kafka:9092, which is why CI overrides KAFKA_BOOTSTRAP_SERVERS.
+
+A complete KRaft-mode service (single node; pin the version you tested):
+
+kafka:
+  image: confluentinc/cp-kafka:7.7.1
+  ports: ["9094:9094"]
+  environment:
+    KAFKA_NODE_ID: 1
+    KAFKA_PROCESS_ROLES: broker,controller
+    KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093   # the node itself
+    KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+    KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,EXTERNAL://0.0.0.0:9094,CONTROLLER://0.0.0.0:9093
+    KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:9094
+    KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+    KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+    KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk   # any fixed base64 id
+  healthcheck:
+    test: ["CMD-SHELL", "nc -z localhost 9092"]
+    interval: 5s
+    retries: 20
+  volumes: ["kafka-data:/var/lib/kafka/data"]
+For the CI readiness loop, use a TCP probe of kafka:9092 — not kafka-topics.sh, which is usually absent from the CI job image.
+
+Task 3: Base Configuration
+What: Add the application's configuration file(s) that wire MongoDB, PostgreSQL, and Kafka connection details from environment variables with local defaults.
+
+Why: Twelve-factor apps never hard-code connection strings. Reading each setting from an environment variable with a local fallback gives you a working default on your machine while allowing CI and production to override via environment variables — one codebase, three environments, zero config changes required.
+
+Requirements:
+
+MongoDB URI: MONGO_URI (local default mongodb://localhost:27017/budget)
+PostgreSQL URL: POSTGRES_URL (local default postgresql://localhost:5432/budget)
+PostgreSQL credentials: POSTGRES_USER / POSTGRES_PASSWORD (local default budget / budget). If your database driver needs a different URL form (some require a scheme prefix), build it from POSTGRES_URL in your configuration rather than changing the variable
+Kafka bootstrap servers: KAFKA_BOOTSTRAP_SERVERS (local default localhost:9094 — the EXTERNAL listener; kafka:9092 is the Docker-internal one and is not reachable from an app running on the host)
+Kafka consumer offset reset set to earliest (Kafka's auto.offset.reset) for local development (documents the production trade-off in a comment)
+No hard-coded credentials in source files; use environment variable references
+
+Task 4: Health Endpoint
+What: Implement GET /health in a HealthController under accounts/api/health/ that returns 200 OK with a JSON body {"status":"UP"}.
+
+Why: The health endpoint is a startup signal for the CI pipeline: it proves the process is alive, the port is listening, and HTTP routing is initialised. It does not verify database connectivity — that is the job of a dedicated health-check library in production. Here we implement it manually to understand the mechanics.
+
+Requirements:
+
+HealthController lives in api/health/ (it depends on the HTTP framework)
+HealthStatus is a simple immutable response type in the same package (it is an HTTP response DTO, not a domain object)
+The endpoint returns HTTP 200 with the JSON body {"status":"UP"}
+An automated test (e.g. a health-controller test) calls GET /health and asserts HTTP 200 with status = UP
+
+Task 5: CI Pipeline
+What: Create a CI pipeline configuration (in the CI system of your choice) with two stages — build (build/package, skip tests; interpreted stacks: install dependencies and build a distributable) and test (start services, wait for readiness, run the full test suite).
+
+Why: Continuous Integration means every push is automatically verified. A green badge tells the whole team the stack is healthy. The readiness loop is essential: without it, tests start against half-initialised containers and fail non-deterministically — destroying trust in the pipeline.
+
+Requirements:
+
+build stage: build/package the project without running tests (interpreted stacks: install dependencies + build a distributable such as a wheel or image)
+test stage: starts mongo, postgres, and kafka as service containers reachable by those hostnames
+Readiness loop before running the tests: probe mongo:27017, postgres:5432 and kafka:9092 with up to 30 × 5-second retries. Use a probe that needs no database client in the job image — a TCP connect to each port is enough (see Hint 3)
+The test stage runs both unit tests and integration tests; make sure your test command actually picks up the integration ones
+Cache your build tool's dependency directory between pipeline runs
+Do not rely on database or Kafka CLI tools (mongosh, pg_isready, kafka-topics.sh) inside the job — they are usually absent from the CI job image
+(Note: the video waits for the containers to report "healthy". This document uses a TCP port-open probe instead. This document is canonical.)
+(Note: running a package-structure test in the CI test stage is optional.)
+
+Hint 3: Full CI pipeline structure
+Last resort — reveals the full CI pipeline pattern stages: build → test
+
+build:
+  build/package the project, skipping tests (interpreted stacks: install dependencies + build a distributable)
+  cache the build tool's dependency directory between runs
+
+test:
+  service containers (reachable by hostname):
+    mongo     — the same pinned MongoDB image as your compose file
+    postgres  — the same pinned PostgreSQL image (POSTGRES_DB / POSTGRES_USER / POSTGRES_PASSWORD = budget)
+    kafka     — the same pinned Kafka image with the same KRaft environment as in Hint 2
+  environment:
+    MONGO_URI=mongodb://mongo:27017/budget
+    POSTGRES_URL=postgresql://postgres:5432/budget
+    POSTGRES_USER=budget, POSTGRES_PASSWORD=budget
+    KAFKA_BOOTSTRAP_SERVERS=kafka:9092
+  steps:
+    1. readiness loop (below)
+    2. run the full test suite — unit tests and the IT integration tests
+Readiness loop — plain TCP probes, so the job image needs no database clients (bash's /dev/tcp; on an image without bash, nc -z host port does the same):
+
+probe() { timeout 2 bash -c "</dev/tcp/$1/$2" 2>/dev/null; }
+for i in $(seq 1 30); do
+  probe mongo 27017 && probe postgres 5432 && probe kafka 9092 && \
+    echo "All services ready!" && ready=1 && break
+  echo "Attempt $i/30 — waiting 5s..."
+  sleep 5
+done
+[ "$ready" = 1 ] || { echo "Services not ready after 150s"; exit 1; }
+A TCP probe proves the port is open, not that the service answers queries; if your first test still races the database, add a short connection retry in the test setup.
+
+In most CI systems, each service container runs on the same network as the job container, and the service's name (mongo, postgres, kafka) becomes its DNS hostname — that is why mongodb://mongo:27017 resolves correctly in the pipeline but mongodb://localhost:27017 does not.

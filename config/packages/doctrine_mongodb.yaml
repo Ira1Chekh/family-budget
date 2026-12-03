@@ -1,0 +1,30 @@
+doctrine_mongodb:
+    auto_generate_proxy_classes: true
+    auto_generate_hydrator_classes: true
+    connections:
+        default:
+            server: '%env(MONGO_URI)%'
+            options: {}
+    # Database name is taken from the path of MONGO_URI (mongodb://host:port/budget -> budget)
+    default_database: '%env(string:key:path:url:MONGO_URI)%'
+    document_managers:
+        default:
+            auto_mapping: true
+            # Each bounded context registers its own mapping here once it has documents
+            mappings: {}
+
+when@prod:
+    doctrine_mongodb:
+        auto_generate_proxy_classes: false
+        auto_generate_hydrator_classes: false
+        document_managers:
+            default:
+                metadata_cache_driver:
+                    type: service
+                    id: doctrine_mongodb.system_cache_pool
+
+    framework:
+        cache:
+            pools:
+                doctrine_mongodb.system_cache_pool:
+                    adapter: cache.system

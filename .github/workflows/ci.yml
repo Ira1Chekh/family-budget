@@ -1,0 +1,115 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    # Package the app as a Docker image (the distributable) without running any tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.image.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Image name
+        id: image
+        # Registry paths must be lowercase
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          push: true
+          tags: ${{ steps.image.outputs.name }}
+          # Layer cache in the GitHub Actions cache: the `composer install` layer (vendor/)
+          # is reused between runs until composer.json / composer.lock change
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    # Steps run inside the image built above, on the same network as the services,
+    # so mongo / postgres / kafka resolve as hostnames
+    container:
+      image: ${{ needs.build.outputs.image }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    services:
+      mongo:
+        image: mongo:7.0.14
+      postgres:
+        image: postgres:16.4-alpine
+        env:
+          POSTGRES_DB: budget
+          POSTGRES_USER: budget
+          POSTGRES_PASSWORD: budget
+      kafka:
+        image: confluentinc/cp-kafka:7.7.1
+        # Same KRaft configuration as docker-compose.yml
+        env:
+          CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
+          KAFKA_NODE_ID: 1
+          KAFKA_PROCESS_ROLES: "broker,controller"
+          KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka:9093"
+          KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+          KAFKA_LISTENERS: "PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093,EXTERNAL://0.0.0.0:9094"
+          KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://kafka:9092,EXTERNAL://localhost:9094"
+          KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT"
+          KAFKA_INTER_BROKER_LISTENER_NAME: "PLAINTEXT"
+          KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+          KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+          KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+          KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+          KAFKA_LOG_DIRS: "/var/lib/kafka/data"
+    env:
+      MONGO_URI: mongodb://mongo:27017/budget
+      POSTGRES_URL: postgresql://postgres:5432/budget
+      POSTGRES_USER: budget
+      POSTGRES_PASSWORD: budget
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    defaults:
+      run:
+        # The code and vendor/ are baked into the image at /app
+        working-directory: /app
+        shell: bash
+    steps:
+      - name: Wait for services
+        # Plain TCP probes: the job image needs no mongosh / pg_isready / kafka CLI
+        run: |
+          probe() { timeout 2 bash -c "</dev/tcp/$1/$2" 2>/dev/null; }
+          ready=0
+          for i in $(seq 1 30); do
+            probe mongo 27017 && probe postgres 5432 && probe kafka 9092 && \
+              echo "All services ready!" && ready=1 && break
+            echo "Attempt $i/30 — waiting 5s..."
+            sleep 5
+          done
+          [ "$ready" = 1 ] || { echo "Services not ready after 150s"; exit 1; }
+
+      - name: Create test database
+        # Doctrine appends "_test" to the database name in the test environment
+        run: php bin/console doctrine:database:create --if-not-exists --env=test
+
+      - name: Run unit and integration tests
+        # No --testsuite option: runs both the "unit" and "integration" suites from phpunit.dist.xml
+        run: php bin/phpunit --testdox

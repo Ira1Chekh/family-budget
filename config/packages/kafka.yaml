@@ -1,0 +1,16 @@
+parameters:
+    kafka.bootstrap_servers: '%env(KAFKA_BOOTSTRAP_SERVERS)%'
+
+    # librdkafka settings shared by producers and consumers (ext-rdkafka, RdKafka\Conf::set())
+    kafka.common:
+        bootstrap.servers: '%kafka.bootstrap_servers%'
+
+    kafka.consumer:
+        # Where a consumer group starts when it has no committed offset yet.
+        # "earliest" suits local development: a fresh group replays every message already
+        # in the topic, so nothing produced before the consumer started is missed.
+        # Production trade-off: on a long-lived topic "earliest" makes a new consumer group
+        # reprocess the entire retained history (slow start, duplicate side effects unless
+        # handlers are idempotent), while "latest" skips anything published before the group
+        # first connected (silent data loss). Choose per consumer and make handlers idempotent.
+        auto.offset.reset: earliest
