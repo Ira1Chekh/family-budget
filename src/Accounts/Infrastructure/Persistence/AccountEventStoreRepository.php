@@ -1,0 +1,221 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Accounts\Infrastructure\Persistence;
+
+use App\Accounts\Domain\Events\AccountOpened;
+use App\Accounts\Domain\Events\MoneyDeposited;
+use App\Accounts\Domain\Events\MoneyWithdrawn;
+use App\Accounts\Domain\Repository\AccountEventStoreRepositoryInterface;
+use App\Accounts\Domain\ValueObjects\AccountId;
+use App\Shared\Domain\Event\DomainEvent;
+use App\Shared\Domain\Exception\ConcurrencyConflictException;
+use App\Shared\Domain\Event\StoredEvent;
+use App\Shared\Domain\ValueObjects\Money;
+use App\Shared\Domain\ValueObjects\UserId;
+use Doctrine\ODM\MongoDB\DocumentManager;
+use MongoDB\BSON\UTCDateTime;
+use MongoDB\Collection;
+use MongoDB\Driver\Exception\BulkWriteException;
+
+/**
+ * Event store for the Account aggregate, collection "account_events".
+ *
+ * Works with raw MongoDB documents (event documents have no fixed schema, so no ODM mapping):
+ * {aggregateId, sequenceNumber, eventType, payload, occurredAt}
+ *
+ * Append safety: a unique index on (aggregateId, sequenceNumber) makes the store reject a duplicate
+ * sequence number instead of silently overwriting a prior event.
+ */
+final class AccountEventStoreRepository implements AccountEventStoreRepositoryInterface
+{
+    private const string COLLECTION = 'account_events';
+    private const int DUPLICATE_KEY = 11000;
+
+    private readonly Collection $collection;
+    private bool $indexesEnsured = false;
+
+    public function __construct(DocumentManager $documentManager)
+    {
+        $this->collection = $documentManager->getClient()->selectCollection(
+            (string) $documentManager->getConfiguration()->getDefaultDB(),
+            self::COLLECTION,
+        );
+    }
+
+    public function saveEvents(AccountId $accountId, array $newEvents, int $expectedVersion): array
+    {
+        if ([] === $newEvents) {
+            return [];
+        }
+
+        $this->ensureIndexes();
+
+        // Early, readable failure only. Not atomic (another writer can append right after this read) and never
+        // used to number the new events - the unique index below is the real guard
+        $currentVersion = $this->currentVersion($accountId);
+        if ($currentVersion !== $expectedVersion) {
+            throw new ConcurrencyConflictException($accountId->toString(), $expectedVersion, $currentVersion);
+        }
+
+        $documents = [];
+        $storedEvents = [];
+        // Numbered application-side, continuing from expectedVersion (not MAX(sequenceNumber) + 1 read from the
+        // store: two concurrent appends would read the same max and collide)
+        $sequenceNumber = $expectedVersion;
+
+        foreach ($newEvents as $event) {
+            ++$sequenceNumber;
+
+            $documents[] = [
+                'aggregateId' => $accountId->toString(),
+                'sequenceNumber' => $sequenceNumber,
+                'eventType' => self::eventType($event),
+                'payload' => self::serializePayload($event),
+                'occurredAt' => new UTCDateTime($event->occurredAt()),
+            ];
+            $storedEvents[] = new StoredEvent($event, $sequenceNumber, $event->occurredAt());
+        }
+
+        // Ordered insert stops at the first failure. A concurrent writer collides on expectedVersion + 1,
+        // i.e. on the very first document, so nothing of this batch is written in that case.
+        try {
+            $this->collection->insertMany($documents, ['ordered' => true]);
+        } catch (BulkWriteException $e) {
+            // Duplicate (aggregateId, sequenceNumber): a concurrent writer appended after our version check
+            foreach ($e->getWriteResult()->getWriteErrors() as $writeError) {
+                if (self::DUPLICATE_KEY === $writeError->getCode()) {
+                    throw new ConcurrencyConflictException($accountId->toString(), $expectedVersion);
+                }
+            }
+
+            throw $e;
+        }
+
+        return $storedEvents;
+    }
+
+    public function loadEvents(AccountId $accountId): array
+    {
+        $cursor = $this->collection->find(
+            ['aggregateId' => $accountId->toString()],
+            [
+                'sort' => ['sequenceNumber' => 1],
+                // Plain PHP arrays regardless of the client's default type map
+                'typeMap' => ['root' => 'array', 'document' => 'array', 'array' => 'array'],
+            ],
+        );
+
+        $storedEvents = [];
+        foreach ($cursor as $document) {
+            $occurredAt = self::toDateTime($document['occurredAt']);
+
+            $storedEvents[] = new StoredEvent(
+                self::deserialize($accountId, (string) $document['eventType'], $document['payload'], $occurredAt),
+                (int) $document['sequenceNumber'],
+                $occurredAt,
+            );
+        }
+
+        return $storedEvents;
+    }
+
+    // sequenceNumber of the stream's last event, 0 if the stream is empty
+    private function currentVersion(AccountId $accountId): int
+    {
+        $last = $this->collection->findOne(
+            ['aggregateId' => $accountId->toString()],
+            ['sort' => ['sequenceNumber' => -1], 'projection' => ['sequenceNumber' => 1]],
+        );
+
+        return null === $last ? 0 : (int) $last['sequenceNumber'];
+    }
+
+    // createIndex is idempotent: a no-op when an identical index already exists
+    private function ensureIndexes(): void
+    {
+        if ($this->indexesEnsured) {
+            return;
+        }
+
+        $this->collection->createIndex(
+            ['aggregateId' => 1, 'sequenceNumber' => 1],
+            ['unique' => true, 'name' => 'aggregateId_sequenceNumber_unique'],
+        );
+        $this->indexesEnsured = true;
+    }
+
+    private static function eventType(DomainEvent $event): string
+    {
+        return match (true) {
+            $event instanceof AccountOpened => 'AccountOpened',
+            $event instanceof MoneyDeposited => 'MoneyDeposited',
+            $event instanceof MoneyWithdrawn => 'MoneyWithdrawn',
+            default => throw new \LogicException(sprintf('Unsupported account event %s', $event::class)),
+        };
+    }
+
+    /**
+     * Stores everything future projections may need, not only what replaying the aggregate requires
+     * (e.g. ownerId on every event). aggregateId and occurredAt are top-level fields, so they are not repeated here.
+     *
+     * @return array<string, mixed>
+     */
+    private static function serializePayload(DomainEvent $event): array
+    {
+        return match (true) {
+            $event instanceof AccountOpened => [
+                'ownerId' => $event->ownerId()->toString(),
+                'initialAmount' => $event->initialAmount()->amount(),
+            ],
+            $event instanceof MoneyDeposited, $event instanceof MoneyWithdrawn => [
+                'ownerId' => $event->ownerId()->toString(),
+                'amount' => $event->money()->amount(),
+            ],
+            default => throw new \LogicException(sprintf('Unsupported account event %s', $event::class)),
+        };
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    private static function deserialize(
+        AccountId $accountId,
+        string $eventType,
+        array $payload,
+        \DateTimeImmutable $occurredAt,
+    ): DomainEvent {
+        switch ($eventType) {
+            case 'AccountOpened':
+                return new AccountOpened(
+                    accountId: $accountId,
+                    ownerId: UserId::fromString((string) $payload['ownerId']),
+                    initialAmount: Money::fromAmount((float) $payload['initialAmount']),
+                    occurredAt: $occurredAt,
+                );
+            case 'MoneyDeposited':
+                return new MoneyDeposited(
+                    accountId: $accountId,
+                    ownerId: UserId::fromString((string) $payload['ownerId']),
+                    amount: Money::fromAmount((float) $payload['amount']),
+                    occurredAt: $occurredAt,
+                );
+            case 'MoneyWithdrawn':
+                return new MoneyWithdrawn(
+                    accountId: $accountId,
+                    ownerId: UserId::fromString((string) $payload['ownerId']),
+                    amount: Money::fromAmount((float) $payload['amount']),
+                    occurredAt: $occurredAt,
+                );
+            default:
+                throw new \UnexpectedValueException(sprintf('Unknown account event type "%s"', $eventType));
+        }
+    }
+
+    // BSON dates are stored in UTC with millisecond precision
+    private static function toDateTime(UTCDateTime $date): \DateTimeImmutable
+    {
+        return \DateTimeImmutable::createFromInterface($date->toDateTime());
+    }
+}

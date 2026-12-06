@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\accounts\api\health;
+namespace App\Tests\Accounts\Api\Health;
 
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 

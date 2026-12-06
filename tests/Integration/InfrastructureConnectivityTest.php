@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests\integration;
+namespace App\Tests\Integration;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ODM\MongoDB\DocumentManager;
@@ -57,7 +57,7 @@ final class InfrastructureConnectivityTest extends KernelTestCase
      */
     private static function retry(callable $operation, int $attempts = 10): mixed
     {
-        for ($attempt = 1; ; ++$attempt) {
+        for ($attempt = 1;; ++$attempt) {
             try {
                 return $operation();
             } catch (\Throwable $e) {

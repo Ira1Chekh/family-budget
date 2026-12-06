@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\accounts\api\health;
+namespace App\Accounts\Api\Health;
 
 /**
  * HTTP response DTO for the health endpoint (not a domain object).

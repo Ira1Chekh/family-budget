@@ -21,3 +21,13 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+
+    App\Accounts\Domain\Repository\AccountEventStoreRepositoryInterface:
+        alias: App\Accounts\Infrastructure\Persistence\AccountEventStoreRepository
+
+when@test:
+    services:
+        # Not injected anywhere yet, so the container would remove it; integration tests fetch it directly
+        App\Accounts\Application\Services\AccountService:
+            autowire: true
+            public: true
