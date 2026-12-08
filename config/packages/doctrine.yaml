@@ -20,7 +20,17 @@ doctrine:
             Doctrine\DBAL\Platforms\PostgreSQLPlatform: identity
         auto_mapping: true
         # Each bounded context (src/Accounts, src/Budgets, ...) registers its own mapping here once it has entities
-        mappings: {}
+        mappings:
+            AccountsProjection:
+                is_bundle: false
+                type: attribute
+                dir: '%kernel.project_dir%/src/Accounts/Infrastructure/Persistence/Projection'
+                prefix: 'App\Accounts\Infrastructure\Persistence\Projection'
+            IdempotencyKeys:
+                is_bundle: false
+                type: attribute
+                dir: '%kernel.project_dir%/src/Accounts/Infrastructure/Persistence/Idempotency'
+                prefix: 'App\Accounts\Infrastructure\Persistence\Idempotency'
         controller_resolver:
             auto_mapping: false
 

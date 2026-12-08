@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Accounts\Infrastructure\Persistence;
+namespace App\Accounts\Infrastructure\Persistence\Repository;
 
 use App\Accounts\Domain\Events\AccountOpened;
 use App\Accounts\Domain\Events\MoneyDeposited;
@@ -10,8 +10,8 @@ use App\Accounts\Domain\Events\MoneyWithdrawn;
 use App\Accounts\Domain\Repository\AccountEventStoreRepositoryInterface;
 use App\Accounts\Domain\ValueObjects\AccountId;
 use App\Shared\Domain\Event\DomainEvent;
-use App\Shared\Domain\Exception\ConcurrencyConflictException;
 use App\Shared\Domain\Event\StoredEvent;
+use App\Shared\Domain\Exception\ConcurrencyConflictException;
 use App\Shared\Domain\ValueObjects\Money;
 use App\Shared\Domain\ValueObjects\UserId;
 use Doctrine\ODM\MongoDB\DocumentManager;
@@ -157,8 +157,9 @@ final class AccountEventStoreRepository implements AccountEventStoreRepositoryIn
     }
 
     /**
-     * Stores everything future projections may need, not only what replaying the aggregate requires
-     * (e.g. ownerId on every event). aggregateId and occurredAt are top-level fields, so they are not repeated here.
+     * Only the facts of the event itself (ownerId belongs to AccountOpened only).
+     * aggregateId and occurredAt are top-level fields, so they are not repeated here.
+     * Older documents may still carry payload.ownerId on deposit/withdraw events; it is ignored on read.
      *
      * @return array<string, mixed>
      */
@@ -170,7 +171,6 @@ final class AccountEventStoreRepository implements AccountEventStoreRepositoryIn
                 'initialAmount' => $event->initialAmount()->amount(),
             ],
             $event instanceof MoneyDeposited, $event instanceof MoneyWithdrawn => [
-                'ownerId' => $event->ownerId()->toString(),
                 'amount' => $event->money()->amount(),
             ],
             default => throw new \LogicException(sprintf('Unsupported account event %s', $event::class)),
@@ -197,14 +197,12 @@ final class AccountEventStoreRepository implements AccountEventStoreRepositoryIn
             case 'MoneyDeposited':
                 return new MoneyDeposited(
                     accountId: $accountId,
-                    ownerId: UserId::fromString((string) $payload['ownerId']),
                     amount: Money::fromAmount((float) $payload['amount']),
                     occurredAt: $occurredAt,
                 );
             case 'MoneyWithdrawn':
                 return new MoneyWithdrawn(
                     accountId: $accountId,
-                    ownerId: UserId::fromString((string) $payload['ownerId']),
                     amount: Money::fromAmount((float) $payload['amount']),
                     occurredAt: $occurredAt,
                 );

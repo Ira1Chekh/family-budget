@@ -65,7 +65,6 @@ final class Account extends AggregateRoot
 
         $event = new MoneyDeposited(
             accountId: $this->accountId,
-            ownerId: $this->ownerId,
             amount: $amount,
             occurredAt: new DateTimeImmutable()
         );
@@ -84,7 +83,6 @@ final class Account extends AggregateRoot
 
         $event = new MoneyWithdrawn(
             accountId: $this->accountId,
-            ownerId: $this->ownerId,
             amount: $amount,
             occurredAt: new DateTimeImmutable()
         );
@@ -129,7 +127,6 @@ final class Account extends AggregateRoot
     }
 
     // Sequence number of the last stored event this Account was loaded from (0 for a new, unsaved account).
-    // TODO Task 7: pass as expectedVersion to the event store
     public function version(): int
     {
         return $this->version;

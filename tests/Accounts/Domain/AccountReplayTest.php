@@ -24,8 +24,8 @@ final class AccountReplayTest extends TestCase
 
         $account = Account::rehydrate([
             new StoredEvent(new AccountOpened($id, $owner, Money::fromAmount(100), $at), 1, $at),
-            new StoredEvent(new MoneyDeposited($id, $owner, Money::fromAmount(50), $at), 2, $at),
-            new StoredEvent(new MoneyWithdrawn($id, $owner, Money::fromAmount(30), $at), 3, $at),
+            new StoredEvent(new MoneyDeposited($id, Money::fromAmount(50), $at), 2, $at),
+            new StoredEvent(new MoneyWithdrawn($id, Money::fromAmount(30), $at), 3, $at),
         ]);
 
         self::assertSame(120.0, $account->balance()->amount());

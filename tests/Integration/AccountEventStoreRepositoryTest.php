@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration;
 
+use App\Accounts\Application\Port\Out\AccountViews;
 use App\Accounts\Application\Services\AccountService;
 use App\Accounts\Domain\Entities\Account;
 use App\Accounts\Domain\Events\AccountOpened;
@@ -37,7 +38,8 @@ final class AccountEventStoreRepositoryTest extends KernelTestCase
     {
         $service = self::getContainer()->get(AccountService::class);
 
-        $accountId = $service->createAccount(UserId::generate(), Money::fromAmount(100));
+        $ownerId = UserId::generate();
+        $accountId = $service->createAccount($ownerId, Money::fromAmount(100));
         $service->depositToAccount($accountId, Money::fromAmount(50));
         $service->withdrawFromAccount($accountId, Money::fromAmount(30));
 
@@ -50,6 +52,17 @@ final class AccountEventStoreRepositoryTest extends KernelTestCase
         self::assertInstanceOf(MoneyWithdrawn::class, $events[2]->event());
 
         self::assertSame(120.0, Account::rehydrate($events)->balance()->amount());
+
+        // Read model in PostgreSQL is updated synchronously by the same calls
+        $view = self::getContainer()->get(AccountViews::class)->findById($accountId);
+        self::assertNotNull($view);
+        self::assertSame('120.0000', $view->balance);
+        self::assertSame(3, $view->version);
+        self::assertSame($ownerId->toString(), $view->ownerId);
+        self::assertSame([$accountId->toString()], array_map(
+            static fn ($v) => $v->accountId,
+            self::getContainer()->get(AccountViews::class)->findByOwner($ownerId),
+        ));
     }
 
     public function testSavesAndLoadsEventsInOrder(): void
@@ -80,9 +93,7 @@ final class AccountEventStoreRepositoryTest extends KernelTestCase
         self::assertInstanceOf(MoneyWithdrawn::class, $loaded[2]->event());
         self::assertSame(30.0, $loaded[2]->event()->money()->amount());
 
-        // ownerId is stored on every event for projections, not only on AccountOpened
         foreach ($loaded as $stored) {
-            self::assertSame($ownerId->toString(), $stored->event()->ownerId()->toString());
             self::assertSame($accountId->toString(), $stored->event()->accountId()->toString());
         }
 

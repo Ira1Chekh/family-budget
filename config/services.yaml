@@ -23,11 +23,28 @@ services:
     # please note that last definitions always *replace* previous ones
 
     App\Accounts\Domain\Repository\AccountEventStoreRepositoryInterface:
-        alias: App\Accounts\Infrastructure\Persistence\AccountEventStoreRepository
+        alias: App\Accounts\Infrastructure\Persistence\Repository\AccountEventStoreRepository
+    # One adapter implements both projection ports (write + read)
+    App\Accounts\Application\Port\Out\AccountProjectionStore:
+        alias: App\Accounts\Infrastructure\Persistence\Adapters\AccountProjectionAdapter
+    App\Accounts\Application\Port\Out\AccountViews:
+        alias: App\Accounts\Infrastructure\Persistence\Adapters\AccountProjectionAdapter
+    App\Accounts\Application\Port\Out\IdempotencyKeyStore:
+        alias: App\Accounts\Infrastructure\Persistence\Adapters\IdempotencyKeyAdapter
 
 when@test:
     services:
         # Not injected anywhere yet, so the container would remove it; integration tests fetch it directly
         App\Accounts\Application\Services\AccountService:
             autowire: true
+            public: true
+        App\Accounts\Application\Port\Out\AccountViews:
+            alias: App\Accounts\Infrastructure\Persistence\Adapters\AccountProjectionAdapter
+            public: true
+        # Public so a test can swap it before the request (otherwise it is inlined into AccountService)
+        App\Accounts\Application\Handlers\AccountsProjectionHandler:
+            autowire: true
+            public: true
+        App\Accounts\Application\Port\Out\IdempotencyKeyStore:
+            alias: App\Accounts\Infrastructure\Persistence\Adapters\IdempotencyKeyAdapter
             public: true
