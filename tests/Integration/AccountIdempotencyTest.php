@@ -144,7 +144,7 @@ final class AccountIdempotencyTest extends WebTestCase
 
         $this->client->request(
             'POST',
-            '/account',
+            '/accounts',
             server: $server,
             content: json_encode(['ownerId' => $ownerId, 'initialAmount' => $initialAmount], JSON_THROW_ON_ERROR),
         );

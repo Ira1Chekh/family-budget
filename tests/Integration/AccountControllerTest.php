@@ -41,7 +41,7 @@ final class AccountControllerTest extends WebTestCase
     {
         $ownerId = Uuid::v4()->toRfc4122();
 
-        $this->post('/account', ['ownerId' => $ownerId, 'initialAmount' => 100]);
+        $this->post('/accounts', ['ownerId' => $ownerId, 'initialAmount' => 100]);
         self::assertResponseStatusCodeSame(201);
         $id = $this->json()['id'] ?? null;
         self::assertIsString($id);
@@ -148,7 +148,7 @@ final class AccountControllerTest extends WebTestCase
     {
         $this->openAccount(0);
 
-        $this->post('/account', ['ownerId' => Uuid::v4()->toRfc4122(), 'initialAmount' => -1]);
+        $this->post('/accounts', ['ownerId' => Uuid::v4()->toRfc4122(), 'initialAmount' => -1]);
         self::assertResponseStatusCodeSame(422);
     }
 
@@ -182,7 +182,7 @@ final class AccountControllerTest extends WebTestCase
 
     private function openAccount(float $initialAmount): string
     {
-        $this->post('/account', ['ownerId' => Uuid::v4()->toRfc4122(), 'initialAmount' => $initialAmount]);
+        $this->post('/accounts', ['ownerId' => Uuid::v4()->toRfc4122(), 'initialAmount' => $initialAmount]);
         self::assertResponseStatusCodeSame(201);
 
         return $this->json()['id'];

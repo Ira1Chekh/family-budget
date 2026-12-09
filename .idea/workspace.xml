@@ -4,35 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="a25bed22-bf7a-4333-9632-ec66f85eaf04" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/src/Accounts/Api/AccountController.php" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/Accounts/Api/Requests/CreateAccountRequest.php" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/Accounts/Api/Requests/UpdateAccountRequest.php" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/Accounts/Application/Handlers/AccountsProjectionHandler.php" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/Accounts/Application/Port/Out/AccountProjectionStore.php" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/Accounts/Application/Services/AccountQueryService.php" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/Accounts/Infrastructure/Persistence/Adapters/AccountProjectionAdapter.php" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/Accounts/Infrastructure/Persistence/Projection/AccountsProjection.php" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/family-budget.iml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/family-budget.iml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/php.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/php.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/bin/integration-tests.sh" beforeDir="false" afterPath="$PROJECT_DIR$/bin/integration-tests.sh" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/composer.json" beforeDir="false" afterPath="$PROJECT_DIR$/composer.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/composer.lock" beforeDir="false" afterPath="$PROJECT_DIR$/composer.lock" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/config/bundles.php" beforeDir="false" afterPath="$PROJECT_DIR$/config/bundles.php" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/config/packages/doctrine.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/config/packages/doctrine.yaml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/config/reference.php" beforeDir="false" afterPath="$PROJECT_DIR$/config/reference.php" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/config/services.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/config/services.yaml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/Accounts/Application/Services/AccountService.php" beforeDir="false" afterPath="$PROJECT_DIR$/src/Accounts/Application/Services/AccountService.php" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/Accounts/Domain/Entities/Account.php" beforeDir="false" afterPath="$PROJECT_DIR$/src/Accounts/Domain/Entities/Account.php" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/Accounts/Domain/Events/MoneyDeposited.php" beforeDir="false" afterPath="$PROJECT_DIR$/src/Accounts/Domain/Events/MoneyDeposited.php" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/Accounts/Domain/Events/MoneyWithdrawn.php" beforeDir="false" afterPath="$PROJECT_DIR$/src/Accounts/Domain/Events/MoneyWithdrawn.php" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/Accounts/Infrastructure/Persistence/AccountEventStoreRepository.php" beforeDir="false" afterPath="$PROJECT_DIR$/src/Accounts/Infrastructure/Persistence/Repository/AccountEventStoreRepository.php" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/symfony.lock" beforeDir="false" afterPath="$PROJECT_DIR$/symfony.lock" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tests/Accounts/Domain/AccountReplayTest.php" beforeDir="false" afterPath="$PROJECT_DIR$/tests/Accounts/Domain/AccountReplayTest.php" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tests/Accounts/Domain/Entities/AccountRehydrateTest.php" beforeDir="false" afterPath="$PROJECT_DIR$/tests/Accounts/Domain/Entities/AccountRehydrateTest.php" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tests/Integration/AccountEventStoreRepositoryTest.php" beforeDir="false" afterPath="$PROJECT_DIR$/tests/Integration/AccountEventStoreRepositoryTest.php" afterDir="false" />
-    </list>
+    <list default="true" id="a25bed22-bf7a-4333-9632-ec66f85eaf04" name="Changes" comment="" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -62,61 +34,61 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0" />
-      <entry key="MS500" value="1.0" />
-      <entry key="S2" value="1.0" />
-      <entry key="S5" value="1.0" />
-      <entry key="S10" value="1.0" />
-      <entry key="S30" value="1.0000000021313533" />
-      <entry key="S60" value="1.0000585111782287" />
-      <entry key="M2" value="1.0173903640472228" />
-      <entry key="M5" value="2.0727512100250385" />
-      <entry key="M10" value="7.114491369876024" />
-      <entry key="M15" value="13.351181874669217" />
-      <entry key="M30" value="30.463177067656318" />
-      <entry key="H1" value="66.46846481941279" />
-      <entry key="H2" value="148.2743480979417" />
-      <entry key="H4" value="267.62756758619156" />
-      <entry key="D1" value="486.94519104974097" />
-      <entry key="W1" value="544.6063591472195" />
+      <entry key="MS100" value="1.7541989498668098" />
+      <entry key="MS500" value="3.413360158381268" />
+      <entry key="S2" value="7.006663135456963" />
+      <entry key="S5" value="13.07318840408417" />
+      <entry key="S10" value="21.04887768308235" />
+      <entry key="S30" value="33.95066093645035" />
+      <entry key="S60" value="39.28242111262635" />
+      <entry key="M2" value="42.4827815238865" />
+      <entry key="M5" value="45.10033471407352" />
+      <entry key="M10" value="49.00144710001392" />
+      <entry key="M15" value="54.20887147646696" />
+      <entry key="M30" value="70.35205684907343" />
+      <entry key="H1" value="105.60823290294593" />
+      <entry key="H2" value="186.49931924828832" />
+      <entry key="H4" value="306.5431638529342" />
+      <entry key="D1" value="530.7772834488129" />
+      <entry key="W1" value="590.2594142623522" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
       <entry key="MS500" value="0.0" />
-      <entry key="S2" value="1.3311971413116696E-129" />
-      <entry key="S5" value="2.8164169575586385E-52" />
-      <entry key="S10" value="1.6782184886391676E-26" />
-      <entry key="S30" value="2.574727201195996E-9" />
-      <entry key="S60" value="5.718513355502322E-5" />
-      <entry key="M2" value="0.014083423162933494" />
-      <entry key="M5" value="0.8824962852845899" />
-      <entry key="M10" value="5.095304215087864" />
-      <entry key="M15" value="10.237184221344874" />
-      <entry key="M30" value="23.643643215864476" />
-      <entry key="H1" value="46.923656232983525" />
-      <entry key="H2" value="91.08825627838704" />
-      <entry key="H4" value="148.28404203687356" />
-      <entry key="D1" value="243.21411852533353" />
-      <entry key="W1" value="266.7964981211634" />
+      <entry key="S2" value="4.105859360145225E-213" />
+      <entry key="S5" value="1.1100987859258997E-85" />
+      <entry key="S10" value="3.3318146994842583E-43" />
+      <entry key="S30" value="6.971753136775869E-15" />
+      <entry key="S60" value="9.40997629748002E-8" />
+      <entry key="M2" value="5.712956583133862E-4" />
+      <entry key="M5" value="0.24489164242445" />
+      <entry key="M10" value="2.6841121480217516" />
+      <entry key="M15" value="6.677299833004621" />
+      <entry key="M30" value="19.095216065600578" />
+      <entry key="H1" value="42.169352664697264" />
+      <entry key="H2" value="86.35051524011301" />
+      <entry key="H4" value="144.37622704624243" />
+      <entry key="D1" value="242.13393545803027" />
+      <entry key="W1" value="266.62690087455155" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.8705505632961241" />
-      <entry key="MS500" value="0.9726549474122855" />
-      <entry key="S2" value="0.9930924954370359" />
-      <entry key="S5" value="0.9972312513520695" />
-      <entry key="S10" value="0.9986146661010289" />
-      <entry key="S30" value="0.9995380132848943" />
-      <entry key="S60" value="0.9998838396831377" />
-      <entry key="M2" value="1.0311452661532268" />
-      <entry key="M5" value="2.9485683478144087" />
-      <entry key="M10" value="12.192171657211032" />
-      <entry key="M15" value="23.566139536887732" />
-      <entry key="M30" value="54.08296350880988" />
-      <entry key="H1" value="113.36882742089763" />
-      <entry key="H2" value="239.33906647263885" />
-      <entry key="H4" value="415.89168572771416" />
-      <entry key="D1" value="730.1536557789693" />
-      <entry key="W1" value="811.4019655283952" />
+      <entry key="MS100" value="1.707239484226923" />
+      <entry key="MS500" value="3.395344633908031" />
+      <entry key="S2" value="6.998438901048618" />
+      <entry key="S5" value="13.0673519876829" />
+      <entry key="S10" value="21.0439718688524" />
+      <entry key="S30" value="33.947857063968286" />
+      <entry key="S60" value="39.28077106769054" />
+      <entry key="M2" value="42.48244079612875" />
+      <entry key="M5" value="45.34299392654068" />
+      <entry key="M10" value="51.676082390966414" />
+      <entry key="M15" value="60.87154445843637" />
+      <entry key="M30" value="89.42794049562976" />
+      <entry key="H1" value="147.75661941235458" />
+      <entry key="H2" value="272.8275045118776" />
+      <entry key="H4" value="450.899983892896" />
+      <entry key="D1" value="772.9055888571935" />
+      <entry key="W1" value="856.8854237689482" />
     </decayedShown>
   </component>
   <component name="PhpWorkspaceProjectConfiguration" interpreter_name="/bin/php">
@@ -293,7 +265,7 @@
       <workItem from="1796385729882" duration="841000" />
       <workItem from="1796492692598" duration="8645000" />
       <workItem from="1796585821101" duration="5901000" />
-      <workItem from="1796756393797" duration="10925000" />
+      <workItem from="1796756393797" duration="11307000" />
     </task>
     <servers />
   </component>

@@ -110,6 +110,10 @@ jobs:
         # Doctrine appends "_test" to the database name in the test environment
         run: php bin/console doctrine:database:create --if-not-exists --env=test
 
+      - name: Run migrations
+        # The projection and idempotency tables come from migrations/; without them the integration tests fail
+        run: php bin/console doctrine:migrations:migrate --env=test --no-interaction --allow-no-migration
+
       - name: Run unit and integration tests
         # No --testsuite option: runs both the "unit" and "integration" suites from phpunit.dist.xml
         run: php bin/phpunit --testdox
