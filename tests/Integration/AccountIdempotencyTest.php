@@ -79,7 +79,7 @@ final class AccountIdempotencyTest extends WebTestCase
         $this->create($ownerId, 999, $key);
         self::assertResponseStatusCodeSame(422);
         self::assertJsonStringEqualsJsonString(
-            '{"error":"Idempotency-Key was already used with a different request"}',
+            '{"error":"idempotency-key-reused","message":"Idempotency-Key was already used with a different request"}',
             (string) $this->client->getResponse()->getContent(),
         );
         self::assertCount(1, $this->views()->findByOwner(UserId::fromString($ownerId)));
@@ -107,7 +107,7 @@ final class AccountIdempotencyTest extends WebTestCase
         $service = self::getContainer()->get(AccountService::class);
 
         try {
-            $service->createAccountIdempotently($key, UserId::fromString($ownerId), Money::fromAmount(-1));
+            $service->createAccountIdempotently($key, UserId::fromString($ownerId), Money::fromString('-1'));
             self::fail('Expected the domain to reject a negative opening balance');
         } catch (\DomainException) {
         }

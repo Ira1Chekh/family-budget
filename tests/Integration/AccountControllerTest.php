@@ -81,8 +81,8 @@ final class AccountControllerTest extends WebTestCase
             $this->eventTypes($id),
         );
         $events = $this->eventStore()->loadEvents(AccountId::fromString($id));
-        self::assertSame(50.0, $events[1]->event()->money()->amount());
-        self::assertSame(30.0, $events[2]->event()->money()->amount());
+        self::assertSame('50.0000', $events[1]->event()->money()->amount());
+        self::assertSame('30.0000', $events[2]->event()->money()->amount());
     }
 
     #[TestDox('commandHandlerDoesNotDirectlyModifyProjection')]
@@ -126,7 +126,7 @@ final class AccountControllerTest extends WebTestCase
 
         self::assertResponseStatusCodeSame(422);
         self::assertJsonStringEqualsJsonString(
-            '{"error":"Insufficient funds"}',
+            '{"error":"insufficient-funds","message":"Insufficient funds"}',
             (string) $this->client->getResponse()->getContent(),
         );
 
@@ -166,11 +166,11 @@ final class AccountControllerTest extends WebTestCase
 
         $this->post("/accounts/$unknown/deposit", ['amount' => 10]);
         self::assertResponseStatusCodeSame(404);
-        self::assertJsonStringEqualsJsonString('{"error":"Account not found"}', (string) $this->client->getResponse()->getContent());
+        self::assertJsonStringEqualsJsonString('{"error":"account-not-found","message":"Account not found"}', (string) $this->client->getResponse()->getContent());
 
         $this->client->request('GET', "/accounts/$unknown");
         self::assertResponseStatusCodeSame(404);
-        self::assertJsonStringEqualsJsonString('{"error":"Account not found"}', (string) $this->client->getResponse()->getContent());
+        self::assertJsonStringEqualsJsonString('{"error":"account-not-found","message":"Account not found"}', (string) $this->client->getResponse()->getContent());
     }
 
     public function testNonUuidIdDoesNotMatchRoute(): void

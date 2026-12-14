@@ -39,9 +39,9 @@ final class AccountEventStoreRepositoryTest extends KernelTestCase
         $service = self::getContainer()->get(AccountService::class);
 
         $ownerId = UserId::generate();
-        $accountId = $service->createAccount($ownerId, Money::fromAmount(100));
-        $service->depositToAccount($accountId, Money::fromAmount(50));
-        $service->withdrawFromAccount($accountId, Money::fromAmount(30));
+        $accountId = $service->createAccount($ownerId, Money::fromString('100'));
+        $service->depositToAccount($accountId, Money::fromString('50'));
+        $service->withdrawFromAccount($accountId, Money::fromString('30'));
 
         $events = $this->repository->loadEvents($accountId);
 
@@ -51,7 +51,7 @@ final class AccountEventStoreRepositoryTest extends KernelTestCase
         self::assertInstanceOf(MoneyDeposited::class, $events[1]->event());
         self::assertInstanceOf(MoneyWithdrawn::class, $events[2]->event());
 
-        self::assertSame(120.0, Account::rehydrate($events)->balance()->amount());
+        self::assertSame('120.0000', Account::rehydrate($events)->balance()->amount());
 
         // Read model in PostgreSQL is updated synchronously by the same calls
         $view = self::getContainer()->get(AccountViews::class)->findById($accountId);
@@ -68,9 +68,9 @@ final class AccountEventStoreRepositoryTest extends KernelTestCase
     public function testSavesAndLoadsEventsInOrder(): void
     {
         $ownerId = UserId::generate();
-        $account = Account::openAccount($ownerId, Money::fromAmount(500.0));
-        $account->deposit(Money::fromAmount(100.0));
-        $account->withdraw(Money::fromAmount(30.0));
+        $account = Account::openAccount($ownerId, Money::fromString('500'));
+        $account->deposit(Money::fromString('100'));
+        $account->withdraw(Money::fromString('30'));
         $accountId = $this->accountIdOf($account);
 
         $saved = $this->repository->saveEvents($accountId, $account->getDomainEvents(), 0);
@@ -85,13 +85,13 @@ final class AccountEventStoreRepositoryTest extends KernelTestCase
         self::assertInstanceOf(AccountOpened::class, $opened);
         self::assertSame($accountId->toString(), $opened->accountId()->toString());
         self::assertSame($ownerId->toString(), $opened->ownerId()->toString());
-        self::assertSame(500.0, $opened->initialAmount()->amount());
+        self::assertSame('500.0000', $opened->initialAmount()->amount());
 
         self::assertInstanceOf(MoneyDeposited::class, $loaded[1]->event());
-        self::assertSame(100.0, $loaded[1]->event()->money()->amount());
+        self::assertSame('100.0000', $loaded[1]->event()->money()->amount());
 
         self::assertInstanceOf(MoneyWithdrawn::class, $loaded[2]->event());
-        self::assertSame(30.0, $loaded[2]->event()->money()->amount());
+        self::assertSame('30.0000', $loaded[2]->event()->money()->amount());
 
         foreach ($loaded as $stored) {
             self::assertSame($accountId->toString(), $stored->event()->accountId()->toString());
@@ -106,13 +106,13 @@ final class AccountEventStoreRepositoryTest extends KernelTestCase
 
     public function testContinuesNumberingFromExpectedVersion(): void
     {
-        $account = Account::openAccount(UserId::generate(), Money::fromAmount(10.0));
+        $account = Account::openAccount(UserId::generate(), Money::fromString('10'));
         $accountId = $this->accountIdOf($account);
         $this->repository->saveEvents($accountId, $account->getDomainEvents(), 0);
         $account->clearDomainEvents();
 
-        $account->deposit(Money::fromAmount(5.0));
-        $account->deposit(Money::fromAmount(7.0));
+        $account->deposit(Money::fromString('5'));
+        $account->deposit(Money::fromString('7'));
         $saved = $this->repository->saveEvents($accountId, $account->getDomainEvents(), 1);
 
         self::assertSame([2, 3], array_map(static fn (StoredEvent $e) => $e->sequenceNumber(), $saved));
@@ -121,12 +121,12 @@ final class AccountEventStoreRepositoryTest extends KernelTestCase
 
     public function testRejectsAppendWithStaleExpectedVersion(): void
     {
-        $account = Account::openAccount(UserId::generate(), Money::fromAmount(10.0));
+        $account = Account::openAccount(UserId::generate(), Money::fromString('10'));
         $accountId = $this->accountIdOf($account);
         $this->repository->saveEvents($accountId, $account->getDomainEvents(), 0);
         $account->clearDomainEvents();
 
-        $account->deposit(Money::fromAmount(5.0));
+        $account->deposit(Money::fromString('5'));
 
         try {
             // Version 0 is stale: sequence number 1 is already taken
@@ -142,12 +142,12 @@ final class AccountEventStoreRepositoryTest extends KernelTestCase
 
     public function testRejectsAppendWithExpectedVersionAheadOfStream(): void
     {
-        $account = Account::openAccount(UserId::generate(), Money::fromAmount(10.0));
+        $account = Account::openAccount(UserId::generate(), Money::fromString('10'));
         $accountId = $this->accountIdOf($account);
         $this->repository->saveEvents($accountId, $account->getDomainEvents(), 0);
         $account->clearDomainEvents();
 
-        $account->deposit(Money::fromAmount(5.0));
+        $account->deposit(Money::fromString('5'));
 
         try {
             // Stream is at version 1; appending at 5 would leave a gap in the sequence
@@ -161,7 +161,7 @@ final class AccountEventStoreRepositoryTest extends KernelTestCase
 
     public function testRejectsSecondOpeningOfTheSameStream(): void
     {
-        $account = Account::openAccount(UserId::generate(), Money::fromAmount(10.0));
+        $account = Account::openAccount(UserId::generate(), Money::fromString('10'));
         $accountId = $this->accountIdOf($account);
         $this->repository->saveEvents($accountId, $account->getDomainEvents(), 0);
 

@@ -37,4 +37,4 @@ ENV=(
 
 docker compose exec -T "${ENV[@]}" app php bin/console doctrine:migrations:migrate --env=test --no-interaction --allow-no-migration
 
-docker compose exec -T "${ENV[@]}" app vendor/bin/phpunit --testsuite integration "$@"
+docker compose exec -T "${ENV[@]}" app vendor/bin/phpunit --group integration "$@"

@@ -10,4 +10,9 @@ final class AccountNotFoundException extends \DomainException implements DomainE
     {
         parent::__construct('Account not found', 404);
     }
+
+    public function errorCode(): string
+    {
+        return 'account-not-found';
+    }
 }

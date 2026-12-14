@@ -191,24 +191,38 @@ final class AccountEventStoreRepository implements AccountEventStoreRepositoryIn
                 return new AccountOpened(
                     accountId: $accountId,
                     ownerId: UserId::fromString((string) $payload['ownerId']),
-                    initialAmount: Money::fromAmount((float) $payload['initialAmount']),
+                    initialAmount: self::money($payload['initialAmount']),
                     occurredAt: $occurredAt,
                 );
             case 'MoneyDeposited':
                 return new MoneyDeposited(
                     accountId: $accountId,
-                    amount: Money::fromAmount((float) $payload['amount']),
+                    amount: self::money($payload['amount']),
                     occurredAt: $occurredAt,
                 );
             case 'MoneyWithdrawn':
                 return new MoneyWithdrawn(
                     accountId: $accountId,
-                    amount: Money::fromAmount((float) $payload['amount']),
+                    amount: self::money($payload['amount']),
                     occurredAt: $occurredAt,
                 );
             default:
                 throw new \UnexpectedValueException(sprintf('Unknown account event type "%s"', $eventType));
         }
+    }
+
+    // Amounts are stored as decimal strings. Events written before the switch to exact decimals
+    // hold a BSON double: (string) gives its shortest decimal form ("100", "0.1"), which Money accepts.
+    private static function money(mixed $stored): Money
+    {
+        return Money::fromString(\is_float($stored) ? self::floatToDecimal($stored) : (string) $stored);
+    }
+
+    private static function floatToDecimal(float $value): string
+    {
+        $text = (string) $value;
+
+        return str_contains($text, 'E') ? rtrim(rtrim(sprintf('%.4F', $value), '0'), '.') : $text;
     }
 
     // BSON dates are stored in UTC with millisecond precision

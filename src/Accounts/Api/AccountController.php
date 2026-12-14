@@ -33,7 +33,7 @@ final class AccountController
     public function save(#[MapRequestPayload] CreateAccountRequest $request, Request $httpRequest): JsonResponse
     {
         $ownerId = UserId::fromString($request->ownerId);
-        $initialAmount = Money::fromAmount($request->initialAmount);
+        $initialAmount = Money::fromString((string) $request->initialAmount);
 
         // Optional header: without it the behaviour is exactly the plain create
         if (!$httpRequest->headers->has(self::IDEMPOTENCY_HEADER)) {
@@ -73,7 +73,7 @@ final class AccountController
     {
         $this->accountService->depositToAccount(
             accountId: AccountId::fromString($id),
-            amount: Money::fromAmount($request->amount),
+            amount: Money::fromString((string) $request->amount),
         );
 
         return new JsonResponse(null, 204);
@@ -84,7 +84,7 @@ final class AccountController
     {
         $this->accountService->withdrawFromAccount(
             accountId: AccountId::fromString($id),
-            amount: Money::fromAmount($request->amount),
+            amount: Money::fromString((string) $request->amount),
         );
 
         return new JsonResponse(null, 204);

@@ -12,4 +12,9 @@ final class InsufficientFundsException extends \DomainException implements Domai
     {
         parent::__construct('Insufficient funds', 422);
     }
+
+    public function errorCode(): string
+    {
+        return 'insufficient-funds';
+    }
 }

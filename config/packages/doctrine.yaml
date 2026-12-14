@@ -31,6 +31,11 @@ doctrine:
                 type: attribute
                 dir: '%kernel.project_dir%/src/Accounts/Infrastructure/Persistence/Idempotency'
                 prefix: 'App\Accounts\Infrastructure\Persistence\Idempotency'
+            BudgetsProjection:
+                is_bundle: false
+                type: attribute
+                dir: '%kernel.project_dir%/src/Budgets/Infrastructure/Persistence/Projection'
+                prefix: 'App\Budgets\Infrastructure\Persistence\Projection'
         controller_resolver:
             auto_mapping: false
 

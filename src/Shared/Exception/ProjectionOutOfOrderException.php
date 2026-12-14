@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Accounts\Application\Port\Out;
+namespace App\Shared\Exception;
 
 /**
  * The event arrived before an earlier event of the same stream was applied (or before the row exists).
@@ -11,12 +11,12 @@ namespace App\Accounts\Application\Port\Out;
  */
 final class ProjectionOutOfOrderException extends \RuntimeException
 {
-    public function __construct(string $accountId, int $sequenceNumber, ?int $lastAppliedSequenceNumber)
+    public function __construct(string $id, int $sequenceNumber, ?int $lastAppliedSequenceNumber)
     {
         parent::__construct(sprintf(
-            'Cannot apply event #%d to account projection "%s": last applied event is %s',
+            'Cannot apply event #%d to projection row "%s": last applied event is %s',
             $sequenceNumber,
-            $accountId,
+            $id,
             null === $lastAppliedSequenceNumber ? 'none (row does not exist)' : '#'.$lastAppliedSequenceNumber,
         ));
     }

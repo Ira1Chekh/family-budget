@@ -32,6 +32,14 @@ services:
     App\Accounts\Application\Port\Out\IdempotencyKeyStore:
         alias: App\Accounts\Infrastructure\Persistence\Adapters\IdempotencyKeyAdapter
 
+    App\Budgets\Domain\Repository\BudgetEventStoreRepositoryInterface:
+        alias: App\Budgets\Infrastructure\Persistence\Repository\BudgetEventStoreRepository
+    #adapters
+    App\Budgets\Application\Port\Out\BudgetProjectionStore:
+        alias: App\Budgets\Infrastructure\Persistence\Adapters\BudgetProjectionAdapter
+    App\Budgets\Application\Port\Out\BudgetViews:
+        alias: App\Budgets\Infrastructure\Persistence\Adapters\BudgetProjectionAdapter
+
 when@test:
     services:
         # Not injected anywhere yet, so the container would remove it; integration tests fetch it directly

@@ -7,6 +7,7 @@ namespace App\Accounts\Application\Port\Out;
 use App\Accounts\Domain\ValueObjects\AccountId;
 use App\Shared\Domain\ValueObjects\Money;
 use App\Shared\Domain\ValueObjects\UserId;
+use App\Shared\Exception\ProjectionOutOfOrderException;
 
 /**
  * Write side of the accounts read model. Every method must be idempotent, so the same event can be applied

@@ -13,4 +13,9 @@ final class IdempotencyKeyInProgressException extends \RuntimeException implemen
     {
         parent::__construct('A request with this Idempotency-Key is still in progress', 409);
     }
+
+    public function errorCode(): string
+    {
+        return 'idempotency-key-in-progress';
+    }
 }

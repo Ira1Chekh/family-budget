@@ -7,10 +7,10 @@ namespace App\Accounts\Infrastructure\Persistence\Adapters;
 use App\Accounts\Application\Port\Out\AccountProjectionStore;
 use App\Accounts\Application\Port\Out\AccountView;
 use App\Accounts\Application\Port\Out\AccountViews;
-use App\Accounts\Application\Port\Out\ProjectionOutOfOrderException;
 use App\Accounts\Domain\ValueObjects\AccountId;
 use App\Shared\Domain\ValueObjects\Money;
 use App\Shared\Domain\ValueObjects\UserId;
+use App\Shared\Exception\ProjectionOutOfOrderException;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Types\Types;
@@ -22,9 +22,6 @@ use Doctrine\DBAL\Types\Types;
  */
 final class AccountProjectionAdapter implements AccountProjectionStore, AccountViews
 {
-    // Matches NUMERIC(20, 4) of accounts_projection.balance
-    private const int BALANCE_SCALE = 4;
-
     private const string SELECT_VIEW =
         'SELECT account_id, owner, balance, created_date, last_sequence_number FROM accounts_projection';
 
@@ -133,9 +130,9 @@ final class AccountProjectionAdapter implements AccountProjectionStore, AccountV
         );
     }
 
-    // Fixed-point string: never scientific notation (e.g. "1.0E-5"), rounded to the column scale
+    // Money is already a fixed-point string with the same scale as the column
     private static function toDecimal(Money $money): string
     {
-        return number_format($money->amount(), self::BALANCE_SCALE, '.', '');
+        return $money->amount();
     }
 }

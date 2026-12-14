@@ -23,11 +23,11 @@ final class AccountReplayTest extends TestCase
         $at = new \DateTimeImmutable();
 
         $account = Account::rehydrate([
-            new StoredEvent(new AccountOpened($id, $owner, Money::fromAmount(100), $at), 1, $at),
-            new StoredEvent(new MoneyDeposited($id, Money::fromAmount(50), $at), 2, $at),
-            new StoredEvent(new MoneyWithdrawn($id, Money::fromAmount(30), $at), 3, $at),
+            new StoredEvent(new AccountOpened($id, $owner, Money::fromString('100'), $at), 1, $at),
+            new StoredEvent(new MoneyDeposited($id, Money::fromString('50'), $at), 2, $at),
+            new StoredEvent(new MoneyWithdrawn($id, Money::fromString('30'), $at), 3, $at),
         ]);
 
-        self::assertSame(120.0, $account->balance()->amount());
+        self::assertSame('120.0000', $account->balance()->amount());
     }
 }

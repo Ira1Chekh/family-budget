@@ -31,9 +31,9 @@ final class AccountRehydrateTest extends TestCase
     public function testRestoresStateAndVersionFromHistory(): void
     {
         $account = Account::rehydrate([
-            new StoredEvent(new AccountOpened($this->accountId, $this->ownerId, Money::fromAmount(500.0), $this->at), 1, $this->at),
-            new StoredEvent(new MoneyDeposited($this->accountId, Money::fromAmount(100.0), $this->at), 2, $this->at),
-            new StoredEvent(new MoneyWithdrawn($this->accountId, Money::fromAmount(30.0), $this->at), 3, $this->at),
+            new StoredEvent(new AccountOpened($this->accountId, $this->ownerId, Money::fromString('500'), $this->at), 1, $this->at),
+            new StoredEvent(new MoneyDeposited($this->accountId, Money::fromString('100'), $this->at), 2, $this->at),
+            new StoredEvent(new MoneyWithdrawn($this->accountId, Money::fromString('30'), $this->at), 3, $this->at),
         ]);
 
         self::assertSame(3, $account->version());
@@ -41,11 +41,11 @@ final class AccountRehydrateTest extends TestCase
 
         // Balance is 500 + 100 - 30 = 570: withdrawing a bit more is rejected, exactly 570 is allowed
         try {
-            $account->withdraw(Money::fromAmount(570.01));
+            $account->withdraw(Money::fromString('570.01'));
             self::fail('Expected insufficient funds');
         } catch (InsufficientFundsException) {
         }
-        $account->withdraw(Money::fromAmount(570.0));
+        $account->withdraw(Money::fromString('570'));
 
         $withdrawn = $account->getDomainEvents()[0];
         self::assertInstanceOf(MoneyWithdrawn::class, $withdrawn);

@@ -9,7 +9,6 @@ use App\Accounts\Domain\Events\AccountOpened;
 use App\Accounts\Domain\Events\MoneyDeposited;
 use App\Accounts\Domain\Events\MoneyWithdrawn;
 use App\Shared\Domain\Event\StoredEvent;
-use App\Shared\Domain\ValueObjects\Money;
 
 final class AccountsProjectionHandler
 {
@@ -39,7 +38,7 @@ final class AccountsProjectionHandler
             ),
             $event instanceof MoneyWithdrawn => $this->projectionStore->applyIfNewer(
                 accountId: $event->accountId(),
-                delta: Money::zero()->subtract($event->money()),
+                delta: $event->money()->negate(),
                 sequenceNumber: $sequenceNumber,
             ),
             default => throw new \LogicException(sprintf('Accounts projection cannot apply unknown event %s', $event::class)),

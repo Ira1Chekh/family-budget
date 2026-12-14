@@ -114,6 +114,6 @@ final class AccountService
     // Identifies the payload, independent of its JSON formatting (key order, "100" vs "100.0")
     private static function requestHash(UserId $ownerId, Money $initialAmount): string
     {
-        return hash('sha256', $ownerId->toString().'|'.number_format($initialAmount->amount(), 4, '.', ''));
+        return hash('sha256', $ownerId->toString().'|'.$initialAmount->amount());
     }
 }

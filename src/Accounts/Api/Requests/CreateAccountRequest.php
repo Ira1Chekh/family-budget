@@ -11,8 +11,9 @@ final readonly class CreateAccountRequest
         #[Assert\Uuid]
         public string $ownerId,
 
-        #[Assert\PositiveOrZero]
-        public float $initialAmount,
+        // A decimal string ("100.50") keeps the exact value; a JSON number is still accepted
+        #[Assert\Regex(pattern: '/^\d+(\.\d{1,4})?$/', message: 'Must be a non-negative amount with at most 4 decimal places.')]
+        public string|int|float $initialAmount,
     ) {}
 
 }

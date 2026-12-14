@@ -18,4 +18,9 @@ final class ConcurrencyConflictException extends \DomainException implements Dom
             409,
         );
     }
+
+    public function errorCode(): string
+    {
+        return 'concurrency-conflict';
+    }
 }

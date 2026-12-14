@@ -10,6 +10,9 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && install-php-extensions intl zip opcache pdo_pgsql mongodb rdkafka
 
+# Exact decimal arithmetic for the Money value object
+RUN install-php-extensions bcmath
+
 WORKDIR /app
 
 # Dependencies get their own layer: it is rebuilt (and cached in CI) only when the lock file changes

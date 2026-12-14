@@ -4,7 +4,61 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="a25bed22-bf7a-4333-9632-ec66f85eaf04" name="Changes" comment="" />
+    <list default="true" id="a25bed22-bf7a-4333-9632-ec66f85eaf04" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/src/Budgets/Api/BudgetController.php" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/Budgets/Api/Requests/CreateBudgetRequest.php" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/Budgets/Application/Handlers/BudgetsProjectionHandler.php" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/Budgets/Application/Port/Out/BudgetProjectionStore.php" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/Budgets/Application/Port/Out/BudgetView.php" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/Budgets/Application/Port/Out/BudgetViews.php" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/Budgets/Application/Services/BudgetQueryService.php" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/Budgets/Application/Services/BudgetService.php" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/Budgets/Domain/Entities/Budget.php" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/Budgets/Domain/Events/BudgetConsumptionRecorded.php" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/Budgets/Domain/Events/BudgetDefined.php" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/Budgets/Domain/Events/BudgetExceeded.php" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/Budgets/Domain/Events/BudgetNoLongerExceeded.php" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/Budgets/Domain/Events/BudgetPeriodClosed.php" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/Budgets/Domain/Exceptions/BudgetNotFoundException.php" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/Budgets/Domain/Repository/BudgetEventStoreRepositoryInterface.php" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/Budgets/Domain/ValueObjects/BudgetId.php" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/Budgets/Domain/ValueObjects/Period.php" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/Budgets/Domain/tasks.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/Budgets/Infrastructure/Persistence/Adapters/BudgetProjectionAdapter.php" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/Budgets/Infrastructure/Persistence/Projection/BudgetsProjection.php" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/Budgets/Infrastructure/Persistence/Repository/BudgetEventStoreRepository.php" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/bin/integration-tests.sh" beforeDir="false" afterPath="$PROJECT_DIR$/bin/integration-tests.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/composer.json" beforeDir="false" afterPath="$PROJECT_DIR$/composer.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/composer.lock" beforeDir="false" afterPath="$PROJECT_DIR$/composer.lock" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/config/packages/doctrine.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/config/packages/doctrine.yaml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/config/services.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/config/services.yaml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/docker/Dockerfile" beforeDir="false" afterPath="$PROJECT_DIR$/docker/Dockerfile" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/Accounts/Api/AccountController.php" beforeDir="false" afterPath="$PROJECT_DIR$/src/Accounts/Api/AccountController.php" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/Accounts/Api/Requests/CreateAccountRequest.php" beforeDir="false" afterPath="$PROJECT_DIR$/src/Accounts/Api/Requests/CreateAccountRequest.php" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/Accounts/Api/Requests/UpdateAccountRequest.php" beforeDir="false" afterPath="$PROJECT_DIR$/src/Accounts/Api/Requests/UpdateAccountRequest.php" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/Accounts/Application/Exceptions/IdempotencyKeyInProgressException.php" beforeDir="false" afterPath="$PROJECT_DIR$/src/Accounts/Application/Exceptions/IdempotencyKeyInProgressException.php" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/Accounts/Application/Exceptions/IdempotencyKeyReusedException.php" beforeDir="false" afterPath="$PROJECT_DIR$/src/Accounts/Application/Exceptions/IdempotencyKeyReusedException.php" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/Accounts/Application/Handlers/AccountsProjectionHandler.php" beforeDir="false" afterPath="$PROJECT_DIR$/src/Accounts/Application/Handlers/AccountsProjectionHandler.php" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/Accounts/Application/Port/Out/AccountProjectionStore.php" beforeDir="false" afterPath="$PROJECT_DIR$/src/Accounts/Application/Port/Out/AccountProjectionStore.php" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/Accounts/Application/Port/Out/ProjectionOutOfOrderException.php" beforeDir="false" afterPath="$PROJECT_DIR$/src/Shared/Exception/ProjectionOutOfOrderException.php" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/Accounts/Application/Services/AccountService.php" beforeDir="false" afterPath="$PROJECT_DIR$/src/Accounts/Application/Services/AccountService.php" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/Accounts/Domain/Exceptions/AccountNotFoundException.php" beforeDir="false" afterPath="$PROJECT_DIR$/src/Accounts/Domain/Exceptions/AccountNotFoundException.php" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/Accounts/Domain/Exceptions/InsufficientFundsException.php" beforeDir="false" afterPath="$PROJECT_DIR$/src/Accounts/Domain/Exceptions/InsufficientFundsException.php" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/Accounts/Infrastructure/Persistence/Adapters/AccountProjectionAdapter.php" beforeDir="false" afterPath="$PROJECT_DIR$/src/Accounts/Infrastructure/Persistence/Adapters/AccountProjectionAdapter.php" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/Accounts/Infrastructure/Persistence/Projection/AccountsProjection.php" beforeDir="false" afterPath="$PROJECT_DIR$/src/Accounts/Infrastructure/Persistence/Projection/AccountsProjection.php" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/Accounts/Infrastructure/Persistence/Repository/AccountEventStoreRepository.php" beforeDir="false" afterPath="$PROJECT_DIR$/src/Accounts/Infrastructure/Persistence/Repository/AccountEventStoreRepository.php" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/Shared/Api/DomainExceptionListener.php" beforeDir="false" afterPath="$PROJECT_DIR$/src/Shared/Api/DomainExceptionListener.php" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/Shared/Domain/Exception/ConcurrencyConflictException.php" beforeDir="false" afterPath="$PROJECT_DIR$/src/Shared/Domain/Exception/ConcurrencyConflictException.php" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/Shared/Domain/ValueObjects/Money.php" beforeDir="false" afterPath="$PROJECT_DIR$/src/Shared/Domain/ValueObjects/Money.php" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/Shared/Exception/DomainException.php" beforeDir="false" afterPath="$PROJECT_DIR$/src/Shared/Exception/DomainException.php" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/Accounts/Domain/AccountReplayTest.php" beforeDir="false" afterPath="$PROJECT_DIR$/tests/Accounts/Domain/AccountReplayTest.php" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/Accounts/Domain/AccountTest.php" beforeDir="false" afterPath="$PROJECT_DIR$/tests/Accounts/Domain/AccountTest.php" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/Accounts/Domain/Entities/AccountRehydrateTest.php" beforeDir="false" afterPath="$PROJECT_DIR$/tests/Accounts/Domain/Entities/AccountRehydrateTest.php" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/Integration/AccountControllerTest.php" beforeDir="false" afterPath="$PROJECT_DIR$/tests/Integration/AccountControllerTest.php" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/Integration/AccountEventStoreRepositoryTest.php" beforeDir="false" afterPath="$PROJECT_DIR$/tests/Integration/AccountEventStoreRepositoryTest.php" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/tests/Integration/AccountIdempotencyTest.php" beforeDir="false" afterPath="$PROJECT_DIR$/tests/Integration/AccountIdempotencyTest.php" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -34,61 +88,61 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.7541989498668098" />
-      <entry key="MS500" value="3.413360158381268" />
-      <entry key="S2" value="7.006663135456963" />
-      <entry key="S5" value="13.07318840408417" />
-      <entry key="S10" value="21.04887768308235" />
-      <entry key="S30" value="33.95066093645035" />
-      <entry key="S60" value="39.28242111262635" />
-      <entry key="M2" value="42.4827815238865" />
-      <entry key="M5" value="45.10033471407352" />
-      <entry key="M10" value="49.00144710001392" />
-      <entry key="M15" value="54.20887147646696" />
-      <entry key="M30" value="70.35205684907343" />
-      <entry key="H1" value="105.60823290294593" />
-      <entry key="H2" value="186.49931924828832" />
-      <entry key="H4" value="306.5431638529342" />
-      <entry key="D1" value="530.7772834488129" />
-      <entry key="W1" value="590.2594142623522" />
+      <entry key="MS100" value="6.677978348854313E-36" />
+      <entry key="MS500" value="9.224206170692385E-8" />
+      <entry key="S2" value="0.017427385992843897" />
+      <entry key="S5" value="0.19792162815361858" />
+      <entry key="S10" value="0.4454669611769815" />
+      <entry key="S30" value="0.94224472327509" />
+      <entry key="S60" value="1.828089422106068" />
+      <entry key="M2" value="3.9744341920294475" />
+      <entry key="M5" value="12.44739192897828" />
+      <entry key="M10" value="28.571729491600827" />
+      <entry key="M15" value="45.09182836834594" />
+      <entry key="M30" value="92.00732686848228" />
+      <entry key="H1" value="170.96634048838763" />
+      <entry key="H2" value="301.85415709434113" />
+      <entry key="H4" value="500.58207920492606" />
+      <entry key="D1" value="987.4952854057625" />
+      <entry key="W1" value="1146.023174853778" />
     </decayedCancelled>
     <decayedSelected>
-      <entry key="MS100" value="0.0" />
-      <entry key="MS500" value="0.0" />
-      <entry key="S2" value="4.105859360145225E-213" />
-      <entry key="S5" value="1.1100987859258997E-85" />
-      <entry key="S10" value="3.3318146994842583E-43" />
-      <entry key="S30" value="6.971753136775869E-15" />
-      <entry key="S60" value="9.40997629748002E-8" />
-      <entry key="M2" value="5.712956583133862E-4" />
-      <entry key="M5" value="0.24489164242445" />
-      <entry key="M10" value="2.6841121480217516" />
-      <entry key="M15" value="6.677299833004621" />
-      <entry key="M30" value="19.095216065600578" />
-      <entry key="H1" value="42.169352664697264" />
-      <entry key="H2" value="86.35051524011301" />
-      <entry key="H4" value="144.37622704624243" />
-      <entry key="D1" value="242.13393545803027" />
-      <entry key="W1" value="266.62690087455155" />
+      <entry key="MS100" value="1.0" />
+      <entry key="MS500" value="1.0000000013354748" />
+      <entry key="S2" value="1.0060451757580287" />
+      <entry key="S5" value="1.1296191177968116" />
+      <entry key="S10" value="1.3680843166585295" />
+      <entry key="S30" value="2.1218619092441307" />
+      <entry key="S60" value="3.1979656408489965" />
+      <entry key="M2" value="4.806358733945542" />
+      <entry key="M5" value="8.172354808453822" />
+      <entry key="M10" value="14.440224908623573" />
+      <entry key="M15" value="21.701657174314803" />
+      <entry key="M30" value="43.85895232730491" />
+      <entry key="H1" value="85.47413551170241" />
+      <entry key="H2" value="160.42908580706026" />
+      <entry key="H4" value="271.0119032301023" />
+      <entry key="D1" value="518.7142165717904" />
+      <entry key="W1" value="594.7942516347978" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.707239484226923" />
-      <entry key="MS500" value="3.395344633908031" />
-      <entry key="S2" value="6.998438901048618" />
-      <entry key="S5" value="13.0673519876829" />
-      <entry key="S10" value="21.0439718688524" />
-      <entry key="S30" value="33.947857063968286" />
-      <entry key="S60" value="39.28077106769054" />
-      <entry key="M2" value="42.48244079612875" />
-      <entry key="M5" value="45.34299392654068" />
-      <entry key="M10" value="51.676082390966414" />
-      <entry key="M15" value="60.87154445843637" />
-      <entry key="M30" value="89.42794049562976" />
-      <entry key="H1" value="147.75661941235458" />
-      <entry key="H2" value="272.8275045118776" />
-      <entry key="H4" value="450.899983892896" />
-      <entry key="D1" value="772.9055888571935" />
-      <entry key="W1" value="856.8854237689482" />
+      <entry key="MS100" value="3.757154581741076E-5" />
+      <entry key="MS500" value="0.13030823108430034" />
+      <entry key="S2" value="0.6139392189961334" />
+      <entry key="S5" value="1.0721541970831368" />
+      <entry key="S10" value="1.621908637213573" />
+      <entry key="S30" value="2.947744152052939" />
+      <entry key="S60" value="4.918376542744248" />
+      <entry key="M2" value="8.682425513110758" />
+      <entry key="M5" value="20.545703540702434" />
+      <entry key="M10" value="42.947440998954235" />
+      <entry key="M15" value="66.73141334109171" />
+      <entry key="M30" value="135.80901366325415" />
+      <entry key="H1" value="256.3891606432026" />
+      <entry key="H2" value="462.23822833475856" />
+      <entry key="H4" value="771.5571910545577" />
+      <entry key="D1" value="1506.197843954389" />
+      <entry key="W1" value="1740.8155127399857" />
     </decayedShown>
   </component>
   <component name="PhpWorkspaceProjectConfiguration" interpreter_name="/bin/php">
@@ -266,6 +320,11 @@
       <workItem from="1796492692598" duration="8645000" />
       <workItem from="1796585821101" duration="5901000" />
       <workItem from="1796756393797" duration="11307000" />
+      <workItem from="1796849908540" duration="346000" />
+      <workItem from="1796931069340" duration="3475000" />
+      <workItem from="1797099812049" duration="11113000" />
+      <workItem from="1797187985267" duration="4810000" />
+      <workItem from="1797270442688" duration="3170000" />
     </task>
     <servers />
   </component>

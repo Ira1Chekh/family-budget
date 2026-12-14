@@ -14,6 +14,8 @@ use Symfony\Component\Uid\Uuid;
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'accounts_projection')]
+#[ORM\Index(name: 'idx_accounts_projection_seq', columns: ['last_sequence_number'])]
+#[ORM\Index(name: 'idx_accounts_projection_owner', columns: ['owner'])]
 class AccountsProjection
 {
     #[ORM\Id]
@@ -23,13 +25,13 @@ class AccountsProjection
     #[ORM\Column(type: 'text')]
     private string $owner;
 
-    #[ORM\Column(type: 'decimal', precision: 20, scale: 4)]
+    #[ORM\Column(type: 'decimal', precision: 20, scale: 4, options: ['default' => 0])]
     private string $balance;
 
     #[ORM\Column(name: 'created_date', type: 'datetime_immutable')]
     private \DateTimeImmutable $createdDate;
 
-    #[ORM\Column(name: 'last_sequence_number', type: 'bigint')]
+    #[ORM\Column(name: 'last_sequence_number', type: 'bigint', options: ['default' => 0])]
     private int $lastSequenceNumber;
 
 }

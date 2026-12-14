@@ -13,4 +13,9 @@ final class IdempotencyKeyReusedException extends \RuntimeException implements D
     {
         parent::__construct('Idempotency-Key was already used with a different request', 422);
     }
+
+    public function errorCode(): string
+    {
+        return 'idempotency-key-reused';
+    }
 }
