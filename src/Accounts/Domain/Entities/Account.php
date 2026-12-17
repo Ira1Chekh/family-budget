@@ -7,6 +7,7 @@ namespace App\Accounts\Domain\Entities;
 use App\Accounts\Domain\Events\AccountOpened;
 use App\Accounts\Domain\Events\MoneyDeposited;
 use App\Accounts\Domain\Events\MoneyWithdrawn;
+use App\Accounts\Domain\Events\WithdrawalCompensated;
 use App\Accounts\Domain\Exceptions\InsufficientFundsException;
 use App\Accounts\Domain\ValueObjects\AccountId;
 use App\Shared\Domain\Aggregate\AggregateRoot;
@@ -90,12 +91,29 @@ final class Account extends AggregateRoot
         $this->registerEvent($event);
     }
 
+    public function compensateWithdrawal(Money $amount): void
+    {
+        if (!$amount->isPositive()) {
+            throw new \DomainException('Compensate amount must be positive');
+        }
+
+        $event = new WithdrawalCompensated(
+            accountId: $this->accountId,
+            amount: $amount,
+            occurredAt: new DateTimeImmutable()
+        );
+        $this->apply($event);
+        $this->registerEvent($event);
+    }
+
+
     private function apply(DomainEvent $event): void
     {
         match (true) {
             $event instanceof AccountOpened => $this->applyAccountOpened($event),
             $event instanceof MoneyDeposited => $this->balance = $this->balance->add($event->money()),
             $event instanceof MoneyWithdrawn => $this->balance = $this->balance->subtract($event->money()),
+            $event instanceof WithdrawalCompensated => $this->balance = $this->balance->add($event->money()),
             default => throw new \LogicException(sprintf('Account cannot apply unknown event %s', $event::class)),
         };
     }

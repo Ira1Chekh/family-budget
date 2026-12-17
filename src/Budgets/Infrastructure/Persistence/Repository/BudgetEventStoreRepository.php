@@ -21,7 +21,7 @@ use MongoDB\BSON\UTCDateTime;
 use MongoDB\Collection;
 use MongoDB\Driver\Exception\BulkWriteException;
 
-final class BudgetEventStoreRepository implements BudgetEventStoreRepositoryInterface
+class BudgetEventStoreRepository implements BudgetEventStoreRepositoryInterface
 {
     private const string COLLECTION = 'budget_events';
     private const int DUPLICATE_KEY = 11000;

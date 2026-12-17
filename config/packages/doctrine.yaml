@@ -36,6 +36,12 @@ doctrine:
                 type: attribute
                 dir: '%kernel.project_dir%/src/Budgets/Infrastructure/Persistence/Projection'
                 prefix: 'App\Budgets\Infrastructure\Persistence\Projection'
+            TransactionsProjection:
+                is_bundle: false
+                type: attribute
+                dir: '%kernel.project_dir%/src/Transactions/Infrastructure/Persistence/Projection'
+                prefix: 'App\Transactions\Infrastructure\Persistence\Projection'
+
         controller_resolver:
             auto_mapping: false
 

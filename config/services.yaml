@@ -40,6 +40,12 @@ services:
     App\Budgets\Application\Port\Out\BudgetViews:
         alias: App\Budgets\Infrastructure\Persistence\Adapters\BudgetProjectionAdapter
 
+    App\Transactions\Domain\Repository\TransactionEventStoreRepositoryInterface:
+        alias: App\Transactions\Infrastructure\Persistence\Repository\TransactionEventStoreRepository
+    #adapters
+    App\Transactions\Application\Port\Out\TransactionProjectionStore:
+        alias: App\Transactions\Infrastructure\Persistence\Adapters\TransactionProjectionAdapter
+
 when@test:
     services:
         # Not injected anywhere yet, so the container would remove it; integration tests fetch it directly
@@ -55,4 +61,7 @@ when@test:
             public: true
         App\Accounts\Application\Port\Out\IdempotencyKeyStore:
             alias: App\Accounts\Infrastructure\Persistence\Adapters\IdempotencyKeyAdapter
+            public: true
+        App\Budgets\Infrastructure\Persistence\Repository\BudgetEventStoreRepository:
+            autowire: true
             public: true
