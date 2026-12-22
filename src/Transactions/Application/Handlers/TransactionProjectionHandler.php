@@ -18,11 +18,12 @@ final class TransactionProjectionHandler
         $sequenceNumber = $storedEvent->sequenceNumber();
 
         match (true) {
-            $event instanceof TransactionRecorded => $this->transactionProjectionStore->upsert(
+            $event instanceof TransactionRecorded => $this->transactionProjectionStore->insert(
                 transactionId: $event->transactionId(),
                 accountId: $event->accountId(),
+                categoryId: $event->categoryId(),
                 amount: $event->amount(),
-                reference: $event->reference(),
+                description: $event->description(),
                 occurredAt: $event->occurredAt(),
                 sequenceNumber: $sequenceNumber,
             ),

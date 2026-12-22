@@ -7,7 +7,7 @@ namespace App\Accounts\Application\Services;
 use App\Accounts\Application\Port\Out\AccountView;
 use App\Accounts\Application\Port\Out\AccountViews;
 use App\Accounts\Domain\Exceptions\AccountNotFoundException;
-use App\Accounts\Domain\ValueObjects\AccountId;
+use App\Shared\Domain\ValueObjects\AccountId;
 
 final class AccountQueryService
 {

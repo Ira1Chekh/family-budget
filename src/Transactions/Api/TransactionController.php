@@ -4,20 +4,27 @@ declare(strict_types=1);
 
 namespace App\Transactions\Api;
 
-use App\Accounts\Domain\ValueObjects\AccountId;
+use App\Shared\Domain\ValueObjects\AccountId;
+use App\Shared\Domain\ValueObjects\CategoryId;
 use App\Shared\Domain\ValueObjects\Money;
 use App\Transactions\Api\Requests\CreateTransactionRequest;
 use App\Transactions\Application\Command\RecordTransactionCommand;
+use App\Transactions\Application\Port\Out\TransactionView;
+use App\Transactions\Application\Services\TransactionQueryService;
 use App\Transactions\Application\Services\TransactionService;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Requirement\Requirement;
 
 final class TransactionController
 {
     public function __construct(
         private TransactionService $transactionService,
+        private TransactionQueryService $transactionQueryService,
+        private ClockInterface $clock,
     )
     {
     }
@@ -29,20 +36,43 @@ final class TransactionController
     ): JsonResponse {
         $cmd = new RecordTransactionCommand(
             accountId: AccountId::fromString($request->accountId),
+            categoryId: CategoryId::fromString($request->categoryId),
             amount: Money::fromString((string) $request->amount),
-            reference: $request->reference,
+            description: $request->description,
+            occurredAt: $this->clock->now(),
         );
 
         $result = ($this->transactionService)($cmd);
 
-        return new JsonResponse(
-            [
-                'transactionId' => $result->transactionId->toString(),
-                'accountBalance' => (float) $result->accountBalance->amount(),
-                'budgetSpent' => (float) $result->budgetSpent->amount(),
+        $body = [
+            'transactionId' => $result->transactionId->toString(),
+            'accountBalance' => (float) $result->accountBalance->amount(),
+        ];
+        // No budget for this category and period: the response has no budget figures
+        if (null !== $result->budgetSpent) {
+            $body['budgetSpent'] = (float) $result->budgetSpent->amount();
+        }
+
+        return new JsonResponse($body, Response::HTTP_CREATED);
+    }
+
+    #[Route('/accounts/{id}/transactions', name: 'account_transactions_list', requirements: ['id' => Requirement::UUID], methods: ['GET'])]
+    public function getAccountTransactions(string $id): JsonResponse
+    {
+        $transactions = $this->transactionQueryService->getListByAccountId(AccountId::fromString($id));
+
+        return new JsonResponse(array_map(
+            static fn (TransactionView $transaction): array => [
+                'transactionId' => $transaction->transactionId,
+                'accountId' => $transaction->accountId,
+                'categoryId' => $transaction->categoryId,
+                'categoryName' => $transaction->categoryName,
+                'amount' => (float) $transaction->amount,
+                'description' => $transaction->description,
+                'occurredAt' => $transaction->occurredAt->format(\DATE_ATOM),
             ],
-            Response::HTTP_CREATED,
-        );
+            $transactions,
+        ));
     }
 
 }

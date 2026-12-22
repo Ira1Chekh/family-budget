@@ -4,140 +4,148 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration;
 
-use Doctrine\DBAL\Connection;
+use App\Tests\Integration\Support\ApiTestHelpers;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * End-to-end through the HTTP stack:
- * POST /budgets -> BudgetService -> MongoDB event store -> projection handler -> PostgreSQL budgets_projection,
- * GET /budgets/{period} -> BudgetQueryService -> budgets_projection.
- * Every test uses its own random far-future period, so runs never collide.
- * Covers T07: both endpoints, the response shapes and the projection row behind them.
+ * POST /budgets -> BudgetService -> MongoDB event store -> projection handler -> PostgreSQL category_budgets_projection,
+ * GET /budgets?period= -> CategoryBudgetQueryService -> category_budgets_projection.
+ * Every test uses its own random far-future period and fresh categories, so runs never collide.
  */
 #[Group('integration')]
 final class BudgetControllerTest extends WebTestCase
 {
+    use ApiTestHelpers;
+
     private KernelBrowser $client;
+    private string $period;
 
     protected function setUp(): void
     {
         $this->client = static::createClient();
+        $this->period = self::randomPeriod();
     }
 
-    public function testDefineAndReadBudget(): void
+    public function testDefineAndListBudget(): void
     {
-        $period = self::randomPeriod();
+        $categoryId = $this->createCategory();
 
-        $this->post('/budgets', ['period' => $period, 'limitAmount' => 1000]);
+        $this->post('/budgets', ['categoryId' => $categoryId, 'period' => $this->period, 'limit' => 1000]);
         self::assertResponseStatusCodeSame(201);
-        self::assertResponseHeaderSame('Location', '/budgets/'.$period);
-        $body = $this->json();
-        self::assertSame($period, $body['period']);
-        self::assertIsString($body['budgetId']);
+        self::assertResponseHeaderSame('Location', '/budgets?period='.$this->period);
+        self::assertSame(['categoryId' => $categoryId, 'period' => $this->period], $this->json());
 
-        $this->client->request('GET', '/budgets/'.$period);
+        $this->client->request('GET', '/budgets', ['period' => $this->period]);
         self::assertResponseIsSuccessful();
         self::assertEquals(
-            ['period' => $period, 'limitAmount' => 1000, 'amountSpent' => 0, 'isExceeded' => false],
+            [['categoryId' => $categoryId, 'period' => $this->period, 'limit' => 1000, 'spent' => 0, 'remaining' => 1000, 'isExceeded' => false]],
             $this->json(),
         );
 
-        // The row in budgets_projection, read directly, not through the API
+        // The row in category_budgets_projection, read directly, not through the API
         self::assertSame([
-            'budget_id' => $body['budgetId'],
             'limit_amount' => '1000.0000',
             'spent_amount' => '0.0000',
             'is_exceeded' => false,
             'last_sequence_number' => 1,
-        ], $this->projectionRow($period));
+        ], $this->projectionRow($categoryId));
     }
 
-    // Design choice (Lab 4 Q4): a duplicate POST redefines the budget, same budgetId, 201
-    public function testSecondPostRedefinesTheSameBudget(): void
+    public function testListReturnsOneRowPerCategory(): void
     {
-        $period = self::randomPeriod();
+        $groceries = $this->createCategory();
+        $rent = $this->createCategory();
 
-        $this->post('/budgets', ['period' => $period, 'limitAmount' => 1000]);
+        $this->post('/budgets', ['categoryId' => $groceries, 'period' => $this->period, 'limit' => 500.5]);
         self::assertResponseStatusCodeSame(201);
-        $budgetId = $this->json()['budgetId'];
-
-        $this->post('/budgets', ['period' => $period, 'limitAmount' => 500.5]);
+        $this->post('/budgets', ['categoryId' => $rent, 'period' => $this->period, 'limit' => '1200.25']);
         self::assertResponseStatusCodeSame(201);
-        self::assertSame($budgetId, $this->json()['budgetId']);
 
-        $this->client->request('GET', '/budgets/'.$period);
-        self::assertEquals(500.5, $this->json()['limitAmount']);
-
-        $row = $this->projectionRow($period);
-        self::assertSame($budgetId, $row['budget_id']);
-        self::assertSame('500.5000', $row['limit_amount']);
-        self::assertSame(2, $row['last_sequence_number']);
+        $this->client->request('GET', '/budgets', ['period' => $this->period]);
+        self::assertResponseIsSuccessful();
+        $limits = array_column($this->json(), 'limit', 'categoryId');
+        self::assertEquals([$groceries => 500.5, $rent => 1200.25], $limits);
     }
 
-    public function testInvalidInputIsRejected(): void
+    public function testPeriodWithoutBudgetsIsAnEmptyList(): void
     {
-        $this->post('/budgets', ['period' => '2026-13', 'limitAmount' => 100]);
-        self::assertResponseStatusCodeSame(422);
+        $this->client->request('GET', '/budgets', ['period' => $this->period]);
 
-        $period = self::randomPeriod();
-        $this->post('/budgets', ['period' => $period, 'limitAmount' => -1]);
-        self::assertResponseStatusCodeSame(422);
-        self::assertNull($this->projectionRow($period), 'A rejected request writes nothing');
-
-        $this->client->request('GET', '/budgets/2026-13');
-        self::assertResponseStatusCodeSame(400);
-        self::assertSame('invalid-period', $this->json()['error']);
+        self::assertResponseIsSuccessful();
+        self::assertSame([], $this->json());
     }
 
-    public function testUnknownPeriodReturns404Json(): void
+    // Design choice (Task 6): a duplicate (categoryId, period) is 409 and the stored limit is kept
+    public function testDuplicateBudgetIsAConflictAndKeepsTheLimit(): void
     {
-        $this->client->request('GET', '/budgets/'.self::randomPeriod());
+        $categoryId = $this->createCategory();
+
+        $this->post('/budgets', ['categoryId' => $categoryId, 'period' => $this->period, 'limit' => 1000]);
+        self::assertResponseStatusCodeSame(201);
+
+        $this->post('/budgets', ['categoryId' => $categoryId, 'period' => $this->period, 'limit' => 500]);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('budget-already-defined', $this->json()['error']);
+
+        $row = $this->projectionRow($categoryId);
+        self::assertSame('1000.0000', $row['limit_amount']);
+        self::assertSame(1, $row['last_sequence_number']);
+    }
+
+    public function testUnknownCategoryReturns404(): void
+    {
+        $unknown = Uuid::v4()->toRfc4122();
+
+        $this->post('/budgets', ['categoryId' => $unknown, 'period' => $this->period, 'limit' => 100]);
 
         self::assertResponseStatusCodeSame(404);
         self::assertJsonStringEqualsJsonString(
-            '{"error":"budget-not-found","message":"Budget not found"}',
+            '{"error":"category-not-found","message":"Category not found"}',
             (string) $this->client->getResponse()->getContent(),
         );
+        self::assertNull($this->projectionRow($unknown));
     }
 
-    private static function randomPeriod(): string
+    public function testInvalidInputIsRejectedWith400(): void
     {
-        return sprintf('%04d-%02d', random_int(3000, 9999), random_int(1, 12));
+        $categoryId = $this->createCategory();
+
+        $this->post('/budgets', ['categoryId' => $categoryId, 'period' => '2026-13', 'limit' => 100]);
+        self::assertResponseStatusCodeSame(400);
+        self::assertSame('invalid-input', $this->json()['error']);
+
+        $this->post('/budgets', ['categoryId' => $categoryId, 'period' => $this->period, 'limit' => -1]);
+        self::assertResponseStatusCodeSame(400);
+
+        $this->post('/budgets', ['categoryId' => 'not-a-uuid', 'period' => $this->period, 'limit' => 100]);
+        self::assertResponseStatusCodeSame(400);
+
+        $this->post('/budgets', ['period' => $this->period, 'limit' => 100]);
+        self::assertResponseStatusCodeSame(400);
+
+        self::assertNull($this->projectionRow($categoryId), 'A rejected request writes nothing');
+    }
+
+    public function testListWithoutOrWithInvalidPeriodIsRejectedWith400(): void
+    {
+        $this->client->request('GET', '/budgets');
+        self::assertResponseStatusCodeSame(400);
+        self::assertSame('invalid-period', $this->json()['error']);
+
+        $this->client->request('GET', '/budgets', ['period' => '2026-13']);
+        self::assertResponseStatusCodeSame(400);
+        self::assertSame('invalid-period', $this->json()['error']);
     }
 
     /**
      * @return array<string, mixed>|null
      */
-    private function projectionRow(string $period): ?array
+    private function projectionRow(string $categoryId): ?array
     {
-        $row = self::getContainer()->get(Connection::class)->fetchAssociative(
-            'SELECT budget_id, limit_amount, spent_amount, is_exceeded, last_sequence_number
-               FROM budgets_projection WHERE period = :period',
-            ['period' => $period],
-        );
-        if (false === $row) {
-            return null;
-        }
-        $row['last_sequence_number'] = (int) $row['last_sequence_number'];
-
-        return $row;
-    }
-
-    /**
-     * @param array<string, mixed> $body
-     */
-    private function post(string $uri, array $body): void
-    {
-        $this->client->request('POST', $uri, server: ['CONTENT_TYPE' => 'application/json'], content: json_encode($body, JSON_THROW_ON_ERROR));
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function json(): array
-    {
-        return json_decode((string) $this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        return $this->budgetRowInProjection($categoryId, $this->period);
     }
 }

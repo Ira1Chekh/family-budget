@@ -9,7 +9,7 @@ services:
       - .:/app
     environment:
       # Docker-internal hostnames; everything else falls back to .env
-      MONGO_URI: "mongodb://mongo:27017/budget"
+      MONGO_URI: "mongodb://mongo:27017/budget?directConnection=true"
       POSTGRES_URL: "postgresql://postgres:5432/budget"
       KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
     depends_on:
@@ -21,17 +21,14 @@ services:
         condition: service_healthy
 
   mongo:
-    image: mongo:7.0.14
+    # mongo:7.0.14 as a single-node replica set (needed for transactions); the health check initiates it
+    build:
+      context: docker/mongo
+    image: family-budget-mongo-rs:7.0.14
     ports:
       - "27017:27017"
     volumes:
       - mongo_data:/data/db
-    healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
 
   postgres:
     image: postgres:16.4-alpine

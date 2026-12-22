@@ -8,7 +8,7 @@ use App\Accounts\Domain\Entities\Account;
 use App\Accounts\Domain\Events\AccountOpened;
 use App\Accounts\Domain\Events\MoneyDeposited;
 use App\Accounts\Domain\Events\MoneyWithdrawn;
-use App\Accounts\Domain\ValueObjects\AccountId;
+use App\Shared\Domain\ValueObjects\AccountId;
 use App\Shared\Domain\Event\StoredEvent;
 use App\Shared\Domain\ValueObjects\Money;
 use App\Shared\Domain\ValueObjects\UserId;

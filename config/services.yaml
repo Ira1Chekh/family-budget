@@ -32,19 +32,25 @@ services:
     App\Accounts\Application\Port\Out\IdempotencyKeyStore:
         alias: App\Accounts\Infrastructure\Persistence\Adapters\IdempotencyKeyAdapter
 
-    App\Budgets\Domain\Repository\BudgetEventStoreRepositoryInterface:
-        alias: App\Budgets\Infrastructure\Persistence\Repository\BudgetEventStoreRepository
+    App\CategoryBudgets\Domain\Repository\BudgetEventStoreRepositoryInterface:
+        alias: App\CategoryBudgets\Infrastructure\Persistence\Repository\BudgetEventStoreRepository
     #adapters
-    App\Budgets\Application\Port\Out\BudgetProjectionStore:
-        alias: App\Budgets\Infrastructure\Persistence\Adapters\BudgetProjectionAdapter
-    App\Budgets\Application\Port\Out\BudgetViews:
-        alias: App\Budgets\Infrastructure\Persistence\Adapters\BudgetProjectionAdapter
+    App\CategoryBudgets\Application\Port\Out\CategoryBudgetProjectionStore:
+        alias: App\CategoryBudgets\Infrastructure\Persistence\Adapters\CategoryBudgetProjectionAdapter
+    App\CategoryBudgets\Application\Port\Out\CategoryBudgetViews:
+        alias: App\CategoryBudgets\Infrastructure\Persistence\Adapters\CategoryBudgetProjectionAdapter
 
     App\Transactions\Domain\Repository\TransactionEventStoreRepositoryInterface:
         alias: App\Transactions\Infrastructure\Persistence\Repository\TransactionEventStoreRepository
     #adapters
     App\Transactions\Application\Port\Out\TransactionProjectionStore:
         alias: App\Transactions\Infrastructure\Persistence\Adapters\TransactionProjectionAdapter
+
+    App\Categories\Domain\Repository\CategoryEventStoreRepositoryInterface:
+        alias: App\Categories\Infrastructure\Persistence\Repository\CategoryEventStoreRepository
+    #adapters
+    App\Categories\Application\Port\Out\CategoryProjectionStore:
+        alias: App\Categories\Infrastructure\Persistence\Adapters\CategoryProjectionAdapter
 
 when@test:
     services:
@@ -62,6 +68,6 @@ when@test:
         App\Accounts\Application\Port\Out\IdempotencyKeyStore:
             alias: App\Accounts\Infrastructure\Persistence\Adapters\IdempotencyKeyAdapter
             public: true
-        App\Budgets\Infrastructure\Persistence\Repository\BudgetEventStoreRepository:
+        App\CategoryBudgets\Infrastructure\Persistence\Repository\BudgetEventStoreRepository:
             autowire: true
             public: true

@@ -14,7 +14,7 @@ final class Version20261212212559 extends AbstractMigration
 {
     public function getDescription(): string
     {
-        return 'Create budgets_projection table for Budget aggregate projection';
+        return 'Create budgets_projection table for CategoryBudget aggregate projection';
     }
 
     public function up(Schema $schema): void

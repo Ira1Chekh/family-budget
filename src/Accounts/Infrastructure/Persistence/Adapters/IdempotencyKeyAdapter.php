@@ -6,7 +6,7 @@ namespace App\Accounts\Infrastructure\Persistence\Adapters;
 
 use App\Accounts\Application\Port\Out\IdempotencyKeyStore;
 use App\Accounts\Application\Port\Out\IdempotencyRecord;
-use App\Accounts\Domain\ValueObjects\AccountId;
+use App\Shared\Domain\ValueObjects\AccountId;
 use Doctrine\DBAL\Connection;
 
 /**

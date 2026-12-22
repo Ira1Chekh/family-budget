@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Accounts\Application\Port\Out;
 
-use App\Accounts\Domain\ValueObjects\AccountId;
+use App\Shared\Domain\ValueObjects\AccountId;
 
 /**
  * Remembers which account an Idempotency-Key produced, so a retried "open account" command is not executed twice.

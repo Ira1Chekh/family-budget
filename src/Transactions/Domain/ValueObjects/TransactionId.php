@@ -2,32 +2,8 @@
 
 namespace App\Transactions\Domain\ValueObjects;
 
-use Symfony\Component\Uid\Uuid;
+use App\Shared\Domain\ValueObjects\AbstractUuid;
 
-final class TransactionId
+final class TransactionId extends AbstractUuid
 {
-    private function __construct(
-        private readonly string $value,
-    ) {
-    }
-
-    public static function generate(): self
-    {
-        return new self(Uuid::v4()->toRfc4122());
-    }
-
-    public static function fromString(string $value): self
-    {
-        if (!Uuid::isValid($value)) {
-            throw new \InvalidArgumentException(sprintf('Invalid transaction id "%s"', $value));
-        }
-
-        return new self($value);
-    }
-
-    public function toString(): string
-    {
-        return $this->value;
-    }
-
 }

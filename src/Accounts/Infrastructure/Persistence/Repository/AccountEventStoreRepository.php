@@ -9,7 +9,7 @@ use App\Accounts\Domain\Events\MoneyDeposited;
 use App\Accounts\Domain\Events\MoneyWithdrawn;
 use App\Accounts\Domain\Events\WithdrawalCompensated;
 use App\Accounts\Domain\Repository\AccountEventStoreRepositoryInterface;
-use App\Accounts\Domain\ValueObjects\AccountId;
+use App\Shared\Domain\ValueObjects\AccountId;
 use App\Shared\Domain\Event\DomainEvent;
 use App\Shared\Domain\Event\StoredEvent;
 use App\Shared\Domain\Exception\ConcurrencyConflictException;

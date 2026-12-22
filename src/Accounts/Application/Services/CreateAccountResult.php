@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Accounts\Application\Services;
 
-use App\Accounts\Domain\ValueObjects\AccountId;
+use App\Shared\Domain\ValueObjects\AccountId;
 
 final readonly class CreateAccountResult
 {

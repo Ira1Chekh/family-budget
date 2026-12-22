@@ -11,7 +11,7 @@ use App\Accounts\Domain\Events\AccountOpened;
 use App\Accounts\Domain\Events\MoneyDeposited;
 use App\Accounts\Domain\Events\MoneyWithdrawn;
 use App\Accounts\Domain\Repository\AccountEventStoreRepositoryInterface;
-use App\Accounts\Domain\ValueObjects\AccountId;
+use App\Shared\Domain\ValueObjects\AccountId;
 use App\Shared\Domain\Event\StoredEvent;
 use App\Shared\Domain\ValueObjects\Money;
 use App\Shared\Domain\ValueObjects\UserId;
@@ -52,7 +52,8 @@ final class AccountControllerTest extends WebTestCase
         $body = $this->json();
         self::assertSame($id, $body['id']);
         self::assertSame($ownerId, $body['ownerId']);
-        self::assertSame('100.0000', $body['balance']);
+        // Amounts travel as JSON numbers
+        self::assertEquals(100, $body['balance']);
 
         // The row is in accounts_projection, read through the projection adapter, not through the API
         $row = $this->views()->findById(AccountId::fromString($id));
@@ -74,7 +75,7 @@ final class AccountControllerTest extends WebTestCase
 
         $this->client->request('GET', '/accounts/'.$id);
         self::assertResponseIsSuccessful();
-        self::assertSame('120.0000', $this->json()['balance']);
+        self::assertEquals(120, $this->json()['balance']);
 
         self::assertSame(
             [AccountOpened::class, MoneyDeposited::class, MoneyWithdrawn::class],
@@ -149,7 +150,8 @@ final class AccountControllerTest extends WebTestCase
         $this->openAccount(0);
 
         $this->post('/accounts', ['ownerId' => Uuid::v4()->toRfc4122(), 'initialAmount' => -1]);
-        self::assertResponseStatusCodeSame(422);
+        self::assertResponseStatusCodeSame(400);
+        self::assertSame('invalid-input', $this->json()['error']);
     }
 
     public function testNonPositiveAmountIsRejected(): void
@@ -157,7 +159,8 @@ final class AccountControllerTest extends WebTestCase
         $id = $this->openAccount(100);
 
         $this->post("/accounts/$id/deposit", ['amount' => 0]);
-        self::assertResponseStatusCodeSame(422);
+        self::assertResponseStatusCodeSame(400);
+        self::assertSame('invalid-input', $this->json()['error']);
     }
 
     public function testUnknownAccountReturns404Json(): void

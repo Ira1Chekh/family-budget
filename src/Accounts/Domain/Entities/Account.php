@@ -9,7 +9,7 @@ use App\Accounts\Domain\Events\MoneyDeposited;
 use App\Accounts\Domain\Events\MoneyWithdrawn;
 use App\Accounts\Domain\Events\WithdrawalCompensated;
 use App\Accounts\Domain\Exceptions\InsufficientFundsException;
-use App\Accounts\Domain\ValueObjects\AccountId;
+use App\Shared\Domain\ValueObjects\AccountId;
 use App\Shared\Domain\Aggregate\AggregateRoot;
 use App\Shared\Domain\Event\DomainEvent;
 use App\Shared\Domain\Event\StoredEvent;
@@ -73,7 +73,7 @@ final class Account extends AggregateRoot
         $this->registerEvent($event);
     }
 
-    public function withdraw(Money $amount): void
+    public function withdraw(Money $amount, ?DateTimeImmutable $occurredAt = null): void
     {
         if (!$amount->isPositive()) {
             throw new \DomainException('Withdraw amount must be positive');
@@ -85,13 +85,13 @@ final class Account extends AggregateRoot
         $event = new MoneyWithdrawn(
             accountId: $this->accountId,
             amount: $amount,
-            occurredAt: new DateTimeImmutable()
+            occurredAt: $occurredAt ?? new DateTimeImmutable()
         );
         $this->apply($event);
         $this->registerEvent($event);
     }
 
-    public function compensateWithdrawal(Money $amount): void
+    public function compensateWithdrawal(Money $amount, ?DateTimeImmutable $occurredAt = null): void
     {
         if (!$amount->isPositive()) {
             throw new \DomainException('Compensate amount must be positive');
@@ -100,7 +100,7 @@ final class Account extends AggregateRoot
         $event = new WithdrawalCompensated(
             accountId: $this->accountId,
             amount: $amount,
-            occurredAt: new DateTimeImmutable()
+            occurredAt: $occurredAt ?? new DateTimeImmutable()
         );
         $this->apply($event);
         $this->registerEvent($event);

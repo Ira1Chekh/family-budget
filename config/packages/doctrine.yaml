@@ -19,7 +19,7 @@ doctrine:
         identity_generation_preferences:
             Doctrine\DBAL\Platforms\PostgreSQLPlatform: identity
         auto_mapping: true
-        # Each bounded context (src/Accounts, src/Budgets, ...) registers its own mapping here once it has entities
+        # Each bounded context (src/Accounts, src/CategoryBudgets, ...) registers its own mapping here once it has entities
         mappings:
             AccountsProjection:
                 is_bundle: false
@@ -34,13 +34,18 @@ doctrine:
             BudgetsProjection:
                 is_bundle: false
                 type: attribute
-                dir: '%kernel.project_dir%/src/Budgets/Infrastructure/Persistence/Projection'
-                prefix: 'App\Budgets\Infrastructure\Persistence\Projection'
+                dir: '%kernel.project_dir%/src/CategoryBudgets/Infrastructure/Persistence/Projection'
+                prefix: 'App\CategoryBudgets\Infrastructure\Persistence\Projection'
             TransactionsProjection:
                 is_bundle: false
                 type: attribute
                 dir: '%kernel.project_dir%/src/Transactions/Infrastructure/Persistence/Projection'
                 prefix: 'App\Transactions\Infrastructure\Persistence\Projection'
+            CategoriesProjection:
+                is_bundle: false
+                type: attribute
+                dir: '%kernel.project_dir%/src/Categories/Infrastructure/Persistence/Projection'
+                prefix: 'App\Categories\Infrastructure\Persistence\Projection'
 
         controller_resolver:
             auto_mapping: false

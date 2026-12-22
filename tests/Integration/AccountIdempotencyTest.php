@@ -9,7 +9,7 @@ use App\Accounts\Application\Port\Out\IdempotencyKeyStore;
 use App\Accounts\Application\Services\AccountService;
 use App\Accounts\Domain\Events\AccountOpened;
 use App\Accounts\Domain\Repository\AccountEventStoreRepositoryInterface;
-use App\Accounts\Domain\ValueObjects\AccountId;
+use App\Shared\Domain\ValueObjects\AccountId;
 use App\Shared\Domain\Event\StoredEvent;
 use App\Shared\Domain\ValueObjects\Money;
 use App\Shared\Domain\ValueObjects\UserId;

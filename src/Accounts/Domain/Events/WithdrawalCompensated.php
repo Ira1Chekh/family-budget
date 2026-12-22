@@ -2,7 +2,7 @@
 
 namespace App\Accounts\Domain\Events;
 
-use App\Accounts\Domain\ValueObjects\AccountId;
+use App\Shared\Domain\ValueObjects\AccountId;
 use App\Shared\Domain\Event\DomainEvent;
 use App\Shared\Domain\ValueObjects\Money;
 use DateTimeImmutable;

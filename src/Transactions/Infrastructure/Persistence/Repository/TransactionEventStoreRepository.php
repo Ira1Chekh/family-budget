@@ -2,10 +2,11 @@
 
 namespace App\Transactions\Infrastructure\Persistence\Repository;
 
-use App\Accounts\Domain\ValueObjects\AccountId;
+use App\Shared\Domain\ValueObjects\AccountId;
 use App\Shared\Domain\Event\DomainEvent;
 use App\Shared\Domain\Event\StoredEvent;
 use App\Shared\Domain\Exception\ConcurrencyConflictException;
+use App\Shared\Domain\ValueObjects\CategoryId;
 use App\Shared\Domain\ValueObjects\Money;
 use App\Transactions\Domain\Events\TransactionRecorded;
 use App\Transactions\Domain\Repository\TransactionEventStoreRepositoryInterface;
@@ -113,7 +114,8 @@ final class TransactionEventStoreRepository implements TransactionEventStoreRepo
             $event instanceof TransactionRecorded => [
                 'amount' => $event->amount()->amount(),
                 'accountId' => $event->accountId()->toString(),
-                'reference' => $event->reference(),
+                'categoryId' => $event->categoryId()->toString(),
+                'description' => $event->description(),
             ],
             default => throw new \LogicException(sprintf('Unsupported transaction event %s', $event::class)),
         };
@@ -129,18 +131,43 @@ final class TransactionEventStoreRepository implements TransactionEventStoreRepo
             ],
         );
 
-        $storedEvents = [];
-        foreach ($cursor as $document) {
+        return iterator_to_array(self::toStoredEvents($cursor), false);
+    }
+
+    public function loadAll(): iterable
+    {
+        $cursor = $this->collection->find(
+            [],
+            [
+                'sort' => ['aggregateId' => 1, 'sequenceNumber' => 1],
+                'typeMap' => ['root' => 'array', 'document' => 'array', 'array' => 'array'],
+            ],
+        );
+
+        yield from self::toStoredEvents($cursor);
+    }
+
+    /**
+     * @param iterable<array<string, mixed>> $documents
+     *
+     * @return \Generator<StoredEvent>
+     */
+    private static function toStoredEvents(iterable $documents): \Generator
+    {
+        foreach ($documents as $document) {
             $occurredAt = self::toDateTime($document['occurredAt']);
 
-            $storedEvents[] = new StoredEvent(
-                self::deserialize($transactionId, (string) $document['eventType'], $document['payload'], $occurredAt),
+            yield new StoredEvent(
+                self::deserialize(
+                    TransactionId::fromString((string) $document['aggregateId']),
+                    (string) $document['eventType'],
+                    $document['payload'],
+                    $occurredAt,
+                ),
                 (int) $document['sequenceNumber'],
                 $occurredAt,
             );
         }
-
-        return $storedEvents;
     }
 
     private static function deserialize(
@@ -154,8 +181,13 @@ final class TransactionEventStoreRepository implements TransactionEventStoreRepo
                 return new TransactionRecorded(
                     transactionId: $transactionId,
                     accountId: AccountId::fromString((string) $payload['accountId']),
+                    // Upcasting: Lab 5 events have no categoryId, they belong to the system "Uncategorized" category
+                    categoryId: isset($payload['categoryId'])
+                        ? CategoryId::fromString((string) $payload['categoryId'])
+                        : CategoryId::uncategorized(),
                     amount: self::money($payload['amount']),
-                    reference: $payload['reference'],
+                    // Lab 5 events call this field "reference"
+                    description: $payload['description'] ?? $payload['reference'] ?? null,
                     occurredAt: $occurredAt,
                 );
             default:

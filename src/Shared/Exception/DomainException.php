@@ -8,6 +8,6 @@ namespace App\Shared\Exception;
  */
 interface DomainException extends \Throwable
 {
-    // Stable machine-readable code, e.g. "budget-not-found"
+    // Stable machine-readable code, e.g. "category-not-found"
     public function errorCode(): string;
 }

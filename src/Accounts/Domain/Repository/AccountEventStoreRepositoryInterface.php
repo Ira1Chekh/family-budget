@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Accounts\Domain\Repository;
 
-use App\Accounts\Domain\ValueObjects\AccountId;
+use App\Shared\Domain\ValueObjects\AccountId;
 use App\Shared\Domain\Event\DomainEvent;
 use App\Shared\Domain\Event\StoredEvent;
 use App\Shared\Domain\Exception\ConcurrencyConflictException;

@@ -13,13 +13,16 @@ jobs:
       packages: write
     outputs:
       image: ${{ steps.image.outputs.name }}
+      mongo-image: ${{ steps.image.outputs.mongo }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Image name
         id: image
         # Registry paths must be lowercase
-        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "name=ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          echo "mongo=ghcr.io/${GITHUB_REPOSITORY,,}/mongo-rs:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@v3
 
@@ -41,6 +44,16 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Build and push MongoDB replica-set image
+        # Service containers cannot override the command, so `--replSet` is baked into docker/mongo/Dockerfile
+        uses: docker/build-push-action@v6
+        with:
+          context: docker/mongo
+          push: true
+          tags: ${{ steps.image.outputs.mongo }}
+          cache-from: type=gha,scope=mongo
+          cache-to: type=gha,mode=max,scope=mongo
+
   test:
     needs: build
     runs-on: ubuntu-latest
@@ -56,7 +69,11 @@ jobs:
         password: ${{ secrets.GITHUB_TOKEN }}
     services:
       mongo:
-        image: mongo:7.0.14
+        # Single-node replica set (transactions); its health check initiates the set
+        image: ${{ needs.build.outputs.mongo-image }}
+        credentials:
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       postgres:
         image: postgres:16.4-alpine
         env:
@@ -82,7 +99,7 @@ jobs:
           KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
           KAFKA_LOG_DIRS: "/var/lib/kafka/data"
     env:
-      MONGO_URI: mongodb://mongo:27017/budget
+      MONGO_URI: mongodb://mongo:27017/budget?directConnection=true
       POSTGRES_URL: postgresql://postgres:5432/budget
       POSTGRES_USER: budget
       POSTGRES_PASSWORD: budget
@@ -97,9 +114,15 @@ jobs:
         # Plain TCP probes: the job image needs no mongosh / pg_isready / kafka CLI
         run: |
           probe() { timeout 2 bash -c "</dev/tcp/$1/$2" 2>/dev/null; }
+          # An open port is not enough for Mongo: transactions need the replica set to have elected a primary
+          mongo_primary() {
+            php -r '$m = new MongoDB\Driver\Manager("mongodb://mongo:27017/?directConnection=true&serverSelectionTimeoutMS=2000");
+              $r = $m->executeCommand("admin", new MongoDB\Driver\Command(["hello" => 1]))->toArray()[0];
+              exit(empty($r->isWritablePrimary) ? 1 : 0);' 2>/dev/null
+          }
           ready=0
           for i in $(seq 1 30); do
-            probe mongo 27017 && probe postgres 5432 && probe kafka 9092 && \
+            mongo_primary && probe postgres 5432 && probe kafka 9092 && \
               echo "All services ready!" && ready=1 && break
             echo "Attempt $i/30 — waiting 5s..."
             sleep 5

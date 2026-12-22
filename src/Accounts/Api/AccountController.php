@@ -8,11 +8,12 @@ use App\Accounts\Api\Requests\CreateAccountRequest;
 use App\Accounts\Api\Requests\UpdateAccountRequest;
 use App\Accounts\Application\Services\AccountQueryService;
 use App\Accounts\Application\Services\AccountService;
-use App\Accounts\Domain\ValueObjects\AccountId;
+use App\Shared\Domain\ValueObjects\AccountId;
 use App\Shared\Domain\ValueObjects\Money;
 use App\Shared\Domain\ValueObjects\UserId;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
@@ -30,7 +31,7 @@ final class AccountController
     private const int IDEMPOTENCY_KEY_MAX_LENGTH = 255;
 
     #[Route('/accounts', name: 'account_save', methods: ['POST'])]
-    public function save(#[MapRequestPayload] CreateAccountRequest $request, Request $httpRequest): JsonResponse
+    public function save(#[MapRequestPayload(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] CreateAccountRequest $request, Request $httpRequest): JsonResponse
     {
         $ownerId = UserId::fromString($request->ownerId);
         $initialAmount = Money::fromString((string) $request->initialAmount);
@@ -69,7 +70,7 @@ final class AccountController
     }
 
     #[Route('/accounts/{id}/deposit', name: 'account_deposit', requirements: ['id' => Requirement::UUID], methods: ['POST'])]
-    public function deposit(string $id, #[MapRequestPayload] UpdateAccountRequest $request): JsonResponse
+    public function deposit(string $id, #[MapRequestPayload(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] UpdateAccountRequest $request): JsonResponse
     {
         $this->accountService->depositToAccount(
             accountId: AccountId::fromString($id),
@@ -80,7 +81,7 @@ final class AccountController
     }
 
     #[Route('/accounts/{id}/withdraw', name: 'account_withdraw', requirements: ['id' => Requirement::UUID], methods: ['POST'])]
-    public function withdraw(string $id, #[MapRequestPayload] UpdateAccountRequest $request): JsonResponse
+    public function withdraw(string $id, #[MapRequestPayload(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] UpdateAccountRequest $request): JsonResponse
     {
         $this->accountService->withdrawFromAccount(
             accountId: AccountId::fromString($id),
@@ -98,7 +99,7 @@ final class AccountController
         return new JsonResponse([
             'id' => $accountView->accountId,
             'ownerId' => $accountView->ownerId,
-            'balance' => $accountView->balance,
+            'balance' => (float) $accountView->balance,
             'createdDate' => $accountView->createdAt->format(\DATE_ATOM),
         ]);
     }

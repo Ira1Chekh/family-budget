@@ -10,7 +10,8 @@ final readonly class RecordTransactionResult
     public function __construct(
         public TransactionId $transactionId,
         public Money $accountBalance,
-        public Money $budgetSpent,
+        // null when no budget is defined for the category in the current period
+        public ?Money $budgetSpent,
     ) {}
 
 }

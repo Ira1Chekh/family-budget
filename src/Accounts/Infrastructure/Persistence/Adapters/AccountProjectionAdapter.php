@@ -7,7 +7,7 @@ namespace App\Accounts\Infrastructure\Persistence\Adapters;
 use App\Accounts\Application\Port\Out\AccountProjectionStore;
 use App\Accounts\Application\Port\Out\AccountView;
 use App\Accounts\Application\Port\Out\AccountViews;
-use App\Accounts\Domain\ValueObjects\AccountId;
+use App\Shared\Domain\ValueObjects\AccountId;
 use App\Shared\Domain\ValueObjects\Money;
 use App\Shared\Domain\ValueObjects\UserId;
 use App\Shared\Exception\ProjectionOutOfOrderException;
