@@ -7,6 +7,7 @@ namespace App\Accounts\Infrastructure\Persistence\Repository;
 use App\Accounts\Domain\Events\AccountOpened;
 use App\Accounts\Domain\Events\MoneyDeposited;
 use App\Accounts\Domain\Events\MoneyWithdrawn;
+use App\Accounts\Domain\Events\RefundCredited;
 use App\Accounts\Domain\Events\WithdrawalCompensated;
 use App\Accounts\Domain\Repository\AccountEventStoreRepositoryInterface;
 use App\Shared\Domain\ValueObjects\AccountId;
@@ -154,6 +155,7 @@ final class AccountEventStoreRepository implements AccountEventStoreRepositoryIn
             $event instanceof MoneyDeposited => 'MoneyDeposited',
             $event instanceof MoneyWithdrawn => 'MoneyWithdrawn',
             $event instanceof WithdrawalCompensated => 'WithdrawalCompensated',
+            $event instanceof RefundCredited => 'RefundCredited',
             default => throw new \LogicException(sprintf('Unsupported account event %s', $event::class)),
         };
     }
@@ -172,7 +174,11 @@ final class AccountEventStoreRepository implements AccountEventStoreRepositoryIn
                 'ownerId' => $event->ownerId()->toString(),
                 'initialAmount' => $event->initialAmount()->amount(),
             ],
-            $event instanceof MoneyDeposited, $event instanceof MoneyWithdrawn, $event instanceof WithdrawalCompensated => [
+            $event instanceof MoneyDeposited,
+                $event instanceof MoneyWithdrawn,
+                $event instanceof WithdrawalCompensated,
+                $event instanceof RefundCredited,
+            => [
                 'amount' => $event->money()->amount(),
             ],
             default => throw new \LogicException(sprintf('Unsupported account event %s', $event::class)),
@@ -210,6 +216,12 @@ final class AccountEventStoreRepository implements AccountEventStoreRepositoryIn
                 );
             case 'WithdrawalCompensated':
                 return new WithdrawalCompensated(
+                    accountId: $accountId,
+                    amount: self::money($payload['amount']),
+                    occurredAt: $occurredAt,
+                );
+            case 'RefundCredited':
+                return new RefundCredited(
                     accountId: $accountId,
                     amount: self::money($payload['amount']),
                     occurredAt: $occurredAt,

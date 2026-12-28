@@ -8,6 +8,7 @@ use App\Accounts\Application\Port\Out\AccountProjectionStore;
 use App\Accounts\Domain\Events\AccountOpened;
 use App\Accounts\Domain\Events\MoneyDeposited;
 use App\Accounts\Domain\Events\MoneyWithdrawn;
+use App\Accounts\Domain\Events\RefundCredited;
 use App\Accounts\Domain\Events\WithdrawalCompensated;
 use App\Shared\Domain\Event\StoredEvent;
 
@@ -42,7 +43,8 @@ final class AccountsProjectionHandler
                 delta: $event->money()->negate(),
                 sequenceNumber: $sequenceNumber,
             ),
-            $event instanceof WithdrawalCompensated => $this->projectionStore->applyIfNewer(
+            $event instanceof WithdrawalCompensated, $event instanceof RefundCredited
+            => $this->projectionStore->applyIfNewer(
                 accountId: $event->accountId(),
                 delta: $event->money(),
                 sequenceNumber: $sequenceNumber,

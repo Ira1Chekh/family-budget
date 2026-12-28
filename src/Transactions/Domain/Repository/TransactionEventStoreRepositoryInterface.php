@@ -3,7 +3,7 @@
 namespace App\Transactions\Domain\Repository;
 
 use App\Shared\Domain\Event\StoredEvent;
-use App\Transactions\Domain\ValueObjects\TransactionId;
+use App\Shared\Domain\ValueObjects\TransactionId;
 
 interface TransactionEventStoreRepositoryInterface
 {

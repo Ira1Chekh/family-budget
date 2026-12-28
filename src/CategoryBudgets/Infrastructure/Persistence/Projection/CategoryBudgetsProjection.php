@@ -29,6 +29,9 @@ class CategoryBudgetsProjection
     #[ORM\Column(type: 'boolean', options: ['default' => false])]
     private bool $isExceeded = false;
 
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    private bool $isClosed = false;
+
     #[ORM\Column(name: 'last_sequence_number', type: 'bigint')]
     private int $lastSequenceNumber;
 

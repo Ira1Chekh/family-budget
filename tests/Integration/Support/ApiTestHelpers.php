@@ -63,12 +63,12 @@ trait ApiTestHelpers
     }
 
     /**
-     * @return array{limit_amount: string, spent_amount: string, is_exceeded: bool, last_sequence_number: int}|null
+     * @return array{limit_amount: string, spent_amount: string, is_exceeded: bool, is_closed: bool, last_sequence_number: int}|null
      */
     private function budgetRowInProjection(string $categoryId, string $period): ?array
     {
         $row = $this->db()->fetchAssociative(
-            'SELECT limit_amount, spent_amount, is_exceeded, last_sequence_number
+            'SELECT limit_amount, spent_amount, is_exceeded, is_closed, last_sequence_number
                FROM category_budgets_projection WHERE period = :period AND category_id = :categoryId',
             ['period' => $period, 'categoryId' => $categoryId],
         );

@@ -192,4 +192,24 @@ final class RecordingCategoryBudgetProjectionStore implements CategoryBudgetProj
     {
         $this->calls[] = ['clear'];
     }
+
+    public function closePeriod(Period $period, CategoryId $categoryId, int $sequenceNumber): void
+    {
+        $this->calls[] = ['closePeriod', $period->toString(), $categoryId->toString(), $sequenceNumber];
+    }
+
+    public function applyCarryOver(Period $period, CategoryId $categoryId, Money $amount, int $sequenceNumber): void
+    {
+        $this->calls[] = ['applyCarryOver', $period->toString(), $categoryId->toString(), $amount->amount(), $sequenceNumber];
+    }
+
+    public function refund(Period $period, CategoryId $categoryId, Money $amount, int $sequenceNumber): void
+    {
+        $this->calls[] = ['refund', $period->toString(), $categoryId->toString(), $amount->amount(), $sequenceNumber];
+    }
+
+    public function advanceSequence(Period $period, CategoryId $categoryId, int $sequenceNumber): void
+    {
+        $this->calls[] = ['advanceSequence', $period->toString(), $categoryId->toString(), $sequenceNumber];
+    }
 }

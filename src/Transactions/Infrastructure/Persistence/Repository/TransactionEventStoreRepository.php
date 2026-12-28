@@ -2,15 +2,15 @@
 
 namespace App\Transactions\Infrastructure\Persistence\Repository;
 
-use App\Shared\Domain\ValueObjects\AccountId;
 use App\Shared\Domain\Event\DomainEvent;
 use App\Shared\Domain\Event\StoredEvent;
 use App\Shared\Domain\Exception\ConcurrencyConflictException;
+use App\Shared\Domain\ValueObjects\AccountId;
 use App\Shared\Domain\ValueObjects\CategoryId;
 use App\Shared\Domain\ValueObjects\Money;
+use App\Shared\Domain\ValueObjects\TransactionId;
 use App\Transactions\Domain\Events\TransactionRecorded;
 use App\Transactions\Domain\Repository\TransactionEventStoreRepositoryInterface;
-use App\Transactions\Domain\ValueObjects\TransactionId;
 use Doctrine\ODM\MongoDB\DocumentManager;
 use MongoDB\BSON\UTCDateTime;
 use MongoDB\Collection;

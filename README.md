@@ -68,6 +68,8 @@ The `app` container overrides these with Docker hostnames (`mongo`, `postgres`, 
 
 - **No budget defined**: a category without a budget for the current period is unlimited. The transaction is accepted and the account is debited, no budget movement is recorded, and the response has no `budgetSpent`.
 - **Duplicate budget**: a repeated `POST /budgets` for the same category and period returns `409 Conflict`; the stored limit is not changed.
+- **Closing a period**: `POST /budgets/close-period` with `{"period": "YYYY-MM"}` closes every category budget of the period and carries each positive leftover over to the next period. It always returns `200` with an `outcome`: `closed`, `already closed` or `nothing to close`. A repeated call carries nothing over twice.
+- **Period boundary**: a budget is identified by (category, period) and never becomes the budget of another period. The next period is a new aggregate, opened at the base limit by the application service (`CloseBudgetPeriodService`), so chained closes do not compound.
 
 ## Running tests
 

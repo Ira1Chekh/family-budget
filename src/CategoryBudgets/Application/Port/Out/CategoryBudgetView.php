@@ -18,6 +18,7 @@ final readonly class CategoryBudgetView
         // Negative when the budget is exceeded: overspending is allowed and flagged
         public string $remainingAmount,
         public bool $isExceeded,
+        public bool $isClosed,
         // Sequence number of the last event applied to this row
         public int $version,
     ) {

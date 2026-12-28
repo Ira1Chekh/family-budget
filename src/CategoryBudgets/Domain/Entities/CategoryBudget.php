@@ -4,16 +4,22 @@ declare(strict_types=1);
 
 namespace App\CategoryBudgets\Domain\Entities;
 
+use App\CategoryBudgets\Domain\Events\BudgetPeriodClosed;
+use App\CategoryBudgets\Domain\Events\BudgetRolledOver;
+use App\CategoryBudgets\Domain\Events\CarryOverApplied;
 use App\CategoryBudgets\Domain\Events\CategoryBudgetConsumptionRecorded;
 use App\CategoryBudgets\Domain\Events\CategoryBudgetDefined;
 use App\CategoryBudgets\Domain\Events\CategoryBudgetExceeded;
 use App\CategoryBudgets\Domain\Events\CategoryBudgetNoLongerExceeded;
+use App\CategoryBudgets\Domain\Events\CategoryBudgetRefunded;
+use App\CategoryBudgets\Domain\Exceptions\RefundExceedsSpendingException;
 use App\CategoryBudgets\Domain\ValueObjects\Period;
 use App\Shared\Domain\Aggregate\AggregateRoot;
 use App\Shared\Domain\Event\DomainEvent;
 use App\Shared\Domain\Event\StoredEvent;
 use App\Shared\Domain\ValueObjects\CategoryId;
 use App\Shared\Domain\ValueObjects\Money;
+use App\Shared\Domain\ValueObjects\TransactionId;
 use DateTimeImmutable;
 
 /**
@@ -39,11 +45,15 @@ final class CategoryBudget extends AggregateRoot
     private Money $limitAmount;
     private Money $amountSpent;
     private bool $overBudget = false;
+    private bool $isClosed = false;
+    private Money $carriedOver;
+    private ?Period $receivedFrom = null;
     private int $version = 0;
 
     private function __construct()
     {
         $this->amountSpent = Money::zero();
+        $this->carriedOver = Money::zero();
     }
 
     // Creates a new budget for a period
@@ -87,17 +97,17 @@ final class CategoryBudget extends AggregateRoot
             occurredAt: $occurredAt,
         ));
 
-        if (!$this->overBudget && $this->amountSpent->isGreaterThan($this->limitAmount)) {
+        if (!$this->overBudget && $this->amountSpent->isGreaterThan($this->effectiveLimit())) {
             $this->record(new CategoryBudgetExceeded(
                 period: $this->period,
                 categoryId: $this->categoryId,
-                amountOver: $this->amountSpent->subtract($this->limitAmount),
+                amountOver: $this->amountSpent->subtract($this->effectiveLimit()),
                 occurredAt: $occurredAt,
             ));
         }
         if ($this->overBudget
-            && ($this->amountSpent->isLessThan($this->limitAmount)
-            || $this->amountSpent->equals($this->limitAmount))) {
+            && ($this->amountSpent->isLessThan($this->effectiveLimit())
+            || $this->amountSpent->equals($this->effectiveLimit()))) {
             $this->record(new CategoryBudgetNoLongerExceeded(
                 period: $this->period,
                 categoryId: $this->categoryId,
@@ -123,11 +133,111 @@ final class CategoryBudget extends AggregateRoot
         ));
 
         // Once per crossing: while already over budget, further spending raises no new CategoryBudgetExceeded
-        if (!$this->overBudget && $this->amountSpent->isGreaterThan($this->limitAmount)) {
+        if (!$this->overBudget && $this->amountSpent->isGreaterThan($this->effectiveLimit())) {
             $this->record(new CategoryBudgetExceeded(
                 period: $this->period,
                 categoryId: $this->categoryId,
-                amountOver: $this->amountSpent->subtract($this->limitAmount),
+                amountOver: $this->amountSpent->subtract($this->effectiveLimit()),
+                occurredAt: $occurredAt,
+            ));
+        }
+    }
+
+    public function close(\DateTimeImmutable $occurredAt): void
+    {
+        $event = new BudgetPeriodClosed(
+            period: $this->period,
+            categoryId: $this->categoryId,
+            occurredAt: $occurredAt
+        );
+        $this->record($event);
+    }
+
+    public function leftover(): Money
+    {
+        return $this->effectiveLimit()->subtract($this->amountSpent);
+    }
+
+    public function effectiveLimit(): Money
+    {
+        return $this->limitAmount->add($this->carriedOver);
+    }
+
+    public function applyCarryOver(Period $fromPeriod, Money $amount, DateTimeImmutable $occurredAt): void
+    {
+        if ($this->receivedFrom?->equals($fromPeriod)) {
+            return;
+        }
+
+        $event = new CarryOverApplied(
+            period: $this->period(),
+            fromPeriod: $fromPeriod,
+            categoryId: $this->categoryId,
+            amount: $amount,
+            occurredAt: $occurredAt,
+        );
+        $this->record($event);
+
+        if ($this->overBudget && !$this->amountSpent->isGreaterThan($this->effectiveLimit())) {
+            $this->record(new CategoryBudgetNoLongerExceeded(
+                period: $this->period,
+                categoryId: $this->categoryId,
+                occurredAt: $occurredAt,
+            ));
+        }
+    }
+
+    public function rollOver(Period $toPeriod, DateTimeImmutable $occurredAt): void
+    {
+        $leftover = $this->leftover();
+        if (!$leftover->isPositive()) {
+            return;
+        }
+
+        $this->record(new BudgetRolledOver(
+            period: $this->period,
+            categoryId: $this->categoryId,
+            toPeriod: $toPeriod,
+            amount: $leftover,
+            occurredAt: $occurredAt,
+        ));
+    }
+
+    public function assertCanRefund(Money $amount): void
+    {
+        if ($amount->isGreaterThan($this->amountSpent)) {
+            throw new RefundExceedsSpendingException();
+        }
+    }
+
+    public function refund(TransactionId $transactionId, Money $amount, \DateTimeImmutable $occurredAt): void
+    {
+        $this->assertCanRefund($amount);
+        $this->recordRefunded($transactionId, $amount, $occurredAt);
+    }
+
+    public function applyLateRefund(TransactionId $transactionId, Money $amount, DateTimeImmutable $occurredAt): void
+    {
+        $reduction = $amount->isGreaterThan($this->amountSpent) ? $this->amountSpent : $amount;
+        if ($reduction->isPositive()) {
+            $this->recordRefunded($transactionId, $reduction, $occurredAt);
+        }
+    }
+
+    private function recordRefunded(TransactionId $transactionId, Money $amount, \DateTimeImmutable $occurredAt): void
+    {
+        $this->record(new CategoryBudgetRefunded(
+            period: $this->period,
+            categoryId: $this->categoryId,
+            transactionId: $transactionId,
+            amount: $amount,
+            occurredAt: $occurredAt,
+        ));
+
+        if ($this->overBudget && !$this->amountSpent->isGreaterThan($this->effectiveLimit())) {
+            $this->record(new CategoryBudgetNoLongerExceeded(
+                period: $this->period,
+                categoryId: $this->categoryId,
                 occurredAt: $occurredAt,
             ));
         }
@@ -177,6 +287,11 @@ final class CategoryBudget extends AggregateRoot
         return $this->overBudget;
     }
 
+    public function isClosed(): bool
+    {
+        return $this->isClosed;
+    }
+
     // Sequence number of the last stored event this CategoryBudget was loaded from (0 for a new, unsaved budget)
     public function version(): int
     {
@@ -203,6 +318,10 @@ final class CategoryBudget extends AggregateRoot
             $event instanceof CategoryBudgetConsumptionRecorded => $this->applyBudgetConsumptionRecorded($event),
             $event instanceof CategoryBudgetExceeded => $this->applyBudgetExceeded(),
             $event instanceof CategoryBudgetNoLongerExceeded => $this->applyBudgetNoLongerExceeded(),
+            $event instanceof BudgetPeriodClosed => $this->isClosed = true,
+            $event instanceof CarryOverApplied => $this->applyCarriedOver($event),
+            $event instanceof BudgetRolledOver => null,
+            $event instanceof CategoryBudgetRefunded => $this->amountSpent = $this->amountSpent->subtract($event->amount()),
             default => throw new \LogicException(sprintf('CategoryBudget cannot apply unknown event %s', $event::class)),
         };
     }
@@ -231,5 +350,11 @@ final class CategoryBudget extends AggregateRoot
     private function applyBudgetNoLongerExceeded(): void
     {
         $this->overBudget = false;
+    }
+
+    private function applyCarriedOver(CarryOverApplied $event):void
+    {
+        $this->carriedOver =  $this->carriedOver->add($event->amount());
+        $this->receivedFrom = $event->fromPeriod();
     }
 }

@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace App\CategoryBudgets\Infrastructure\Persistence\Repository;
 
 use App\CategoryBudgets\Domain\Entities\CategoryBudget;
+use App\CategoryBudgets\Domain\Events\BudgetPeriodClosed;
+use App\CategoryBudgets\Domain\Events\BudgetRolledOver;
+use App\CategoryBudgets\Domain\Events\CarryOverApplied;
 use App\CategoryBudgets\Domain\Events\CategoryBudgetConsumptionRecorded;
 use App\CategoryBudgets\Domain\Events\CategoryBudgetDefined;
 use App\CategoryBudgets\Domain\Events\CategoryBudgetExceeded;
 use App\CategoryBudgets\Domain\Events\CategoryBudgetNoLongerExceeded;
+use App\CategoryBudgets\Domain\Events\CategoryBudgetRefunded;
 use App\CategoryBudgets\Domain\Repository\BudgetEventStoreRepositoryInterface;
 use App\CategoryBudgets\Domain\ValueObjects\Period;
 use App\Shared\Domain\Event\DomainEvent;
@@ -16,6 +20,7 @@ use App\Shared\Domain\Event\StoredEvent;
 use App\Shared\Domain\Exception\ConcurrencyConflictException;
 use App\Shared\Domain\ValueObjects\CategoryId;
 use App\Shared\Domain\ValueObjects\Money;
+use App\Shared\Domain\ValueObjects\TransactionId;
 use Doctrine\ODM\MongoDB\DocumentManager;
 use MongoDB\BSON\UTCDateTime;
 use MongoDB\Collection;
@@ -141,6 +146,11 @@ class BudgetEventStoreRepository implements BudgetEventStoreRepositoryInterface
         return [] === $storedEvents ? null : CategoryBudget::rehydrate($storedEvents);
     }
 
+    public function getCategoriesIdsFromPeriod(Period $period): array
+    {
+        return $this->collection->distinct('categoryId', ['period' => $period->toString()]);
+    }
+
     private function currentVersion(Period $period, CategoryId $categoryId): int
     {
         $last = $this->collection->findOne(
@@ -177,6 +187,10 @@ class BudgetEventStoreRepository implements BudgetEventStoreRepositoryInterface
             $event instanceof CategoryBudgetConsumptionRecorded => 'CategoryBudgetConsumptionRecorded',
             $event instanceof CategoryBudgetExceeded => 'CategoryBudgetExceeded',
             $event instanceof CategoryBudgetNoLongerExceeded => 'CategoryBudgetNoLongerExceeded',
+            $event instanceof BudgetPeriodClosed => 'BudgetPeriodClosed',
+            $event instanceof BudgetRolledOver => 'BudgetRolledOver',
+            $event instanceof CarryOverApplied => 'CarryOverApplied',
+            $event instanceof CategoryBudgetRefunded => 'CategoryBudgetRefunded',
             default => throw new \LogicException(sprintf('Unsupported budget event %s', $event::class)),
         };
     }
@@ -195,6 +209,19 @@ class BudgetEventStoreRepository implements BudgetEventStoreRepositoryInterface
                 'amountOver' => $event->amountOver()->amount(),
             ],
             $event instanceof CategoryBudgetNoLongerExceeded => [],
+            $event instanceof BudgetPeriodClosed => [],
+            $event instanceof BudgetRolledOver => [
+                'toPeriod' => $event->toPeriod()->toString(),
+                'amount' => $event->amount()->amount(),
+            ],
+            $event instanceof CarryOverApplied => [
+                'fromPeriod' => $event->fromPeriod()->toString(),
+                'amount' => $event->amount()->amount(),
+            ],
+            $event instanceof CategoryBudgetRefunded => [
+                'transactionId' => $event->transactionId()->toString(),
+                'amount' => $event->amount()->amount(),
+            ],
             default => throw new \LogicException(sprintf('Unsupported budget event %s', $event::class)),
         };
     }
@@ -297,6 +324,36 @@ class BudgetEventStoreRepository implements BudgetEventStoreRepositoryInterface
                 return new CategoryBudgetNoLongerExceeded(
                     period: $period,
                     categoryId: $categoryId,
+                    occurredAt: $occurredAt,
+                );
+            case 'BudgetPeriodClosed':
+                return new BudgetPeriodClosed(
+                    period: $period,
+                    categoryId: $categoryId,
+                    occurredAt: $occurredAt,
+                );
+            case 'BudgetRolledOver':
+                return new BudgetRolledOver(
+                    period: $period,
+                    categoryId: $categoryId,
+                    toPeriod: Period::fromString($payload['toPeriod']),
+                    amount: self::money($payload['amount']),
+                    occurredAt: $occurredAt,
+                );
+            case 'CarryOverApplied':
+                return new CarryOverApplied(
+                    period: $period,
+                    fromPeriod: Period::fromString($payload['fromPeriod']),
+                    categoryId: $categoryId,
+                    amount: self::money($payload['amount']),
+                    occurredAt: $occurredAt,
+                );
+            case 'CategoryBudgetRefunded':
+                return new CategoryBudgetRefunded(
+                    period: $period,
+                    categoryId: $categoryId,
+                    transactionId: TransactionId::fromString($payload['transactionId']),
+                    amount: self::money($payload['amount']),
                     occurredAt: $occurredAt,
                 );
             default:

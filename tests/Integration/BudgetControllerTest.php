@@ -42,7 +42,8 @@ final class BudgetControllerTest extends WebTestCase
         $this->client->request('GET', '/budgets', ['period' => $this->period]);
         self::assertResponseIsSuccessful();
         self::assertEquals(
-            [['categoryId' => $categoryId, 'period' => $this->period, 'limit' => 1000, 'spent' => 0, 'remaining' => 1000, 'isExceeded' => false]],
+            [['categoryId' => $categoryId, 'period' => $this->period, 'limit' => 1000, 'spent' => 0,
+                'remaining' => 1000, 'isExceeded' => false, 'isClosed' => false]],
             $this->json(),
         );
 
@@ -51,6 +52,7 @@ final class BudgetControllerTest extends WebTestCase
             'limit_amount' => '1000.0000',
             'spent_amount' => '0.0000',
             'is_exceeded' => false,
+            'is_closed' => false,
             'last_sequence_number' => 1,
         ], $this->projectionRow($categoryId));
     }

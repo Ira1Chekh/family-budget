@@ -2,11 +2,11 @@
 
 namespace App\Transactions\Domain\Events;
 
-use App\Shared\Domain\ValueObjects\AccountId;
 use App\Shared\Domain\Event\DomainEvent;
+use App\Shared\Domain\ValueObjects\AccountId;
 use App\Shared\Domain\ValueObjects\CategoryId;
 use App\Shared\Domain\ValueObjects\Money;
-use App\Transactions\Domain\ValueObjects\TransactionId;
+use App\Shared\Domain\ValueObjects\TransactionId;
 use DateTimeImmutable;
 
 final readonly class TransactionRecorded implements DomainEvent

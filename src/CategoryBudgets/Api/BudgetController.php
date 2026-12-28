@@ -4,14 +4,21 @@ declare(strict_types=1);
 
 namespace App\CategoryBudgets\Api;
 
+use App\CategoryBudgets\Api\Requests\ClosePeriodRequest;
 use App\CategoryBudgets\Api\Requests\CreateBudgetRequest;
+use App\CategoryBudgets\Api\Requests\RefundRequest;
+use App\CategoryBudgets\Application\Command\RecordRefundCommand;
 use App\CategoryBudgets\Application\Port\Out\CategoryBudgetView;
 use App\CategoryBudgets\Application\Services\BudgetService;
 use App\CategoryBudgets\Application\Services\CategoryBudgetQueryService;
+use App\CategoryBudgets\Application\Services\CloseBudgetPeriodService;
+use App\CategoryBudgets\Application\Services\RecordRefundService;
 use App\CategoryBudgets\Domain\Exceptions\InvalidPeriodException;
 use App\CategoryBudgets\Domain\ValueObjects\Period;
 use App\Shared\Domain\ValueObjects\CategoryId;
 use App\Shared\Domain\ValueObjects\Money;
+use App\Shared\Domain\ValueObjects\TransactionId;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
@@ -20,13 +27,16 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * Thin HTTP layer: parses input, calls the application services, shapes the response.
- * Commands go through BudgetService (event store), queries through CategoryBudgetQueryService (category_budgets_projection).
+ * Commands go through BudgetService, CloseBudgetPeriodService and RecordRefundService (event store), queries through CategoryBudgetQueryService (category_budgets_projection).
  */
 final class BudgetController
 {
     public function __construct(
         private BudgetService              $budgetService,
         private CategoryBudgetQueryService $budgetQueryService,
+        private CloseBudgetPeriodService   $closeBudgetPeriodService,
+        private RecordRefundService        $recordRefundService,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -70,8 +80,52 @@ final class BudgetController
                 'spent' => (float) $budget->spentAmount,
                 'remaining' => (float) $budget->remainingAmount,
                 'isExceeded' => $budget->isExceeded,
+                'isClosed' => $budget->isClosed,
             ],
             $this->budgetQueryService->getByPeriod(Period::fromString($period)),
         ));
+    }
+
+    // Always 200: "nothing to close" and "already closed" are outcomes, not errors
+    #[Route('/budgets/close-period', name: 'budget_close_period', methods: ['POST'])]
+    public function closePeriod(
+        #[MapRequestPayload(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] ClosePeriodRequest $request
+    ): JsonResponse
+    {
+        $period = Period::fromString($request->period);
+
+        $result = $this->closeBudgetPeriodService->handle($period, $this->clock->now());
+
+        return new JsonResponse([
+            'outcome' => $result->outcome(),
+            'period' => $result->period->toString(),
+            'nextPeriod' => $result->nextPeriod->toString(),
+            'closed' => $result->closed,
+            // Cast so that an empty map is {} in JSON, not []
+            'rolledOver' => (object) array_map(floatval(...), $result->rolledOver),
+            'alreadyClosed' => $result->alreadyClosed,
+        ]);
+    }
+
+    #[Route('/budgets/refund', name: 'budget_refund', methods: ['POST'])]
+    public function refund(
+        #[MapRequestPayload(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] RefundRequest $request
+    ): JsonResponse
+    {
+        $cmd = new RecordRefundCommand(
+            transactionId: TransactionId::fromString($request->transactionId),
+            amount: Money::fromString((string) $request->amount),
+            occurredAt: $this->clock->now(),
+        );
+
+        $result = $this->recordRefundService->handle($cmd);
+
+        return new JsonResponse([
+            'transactionId' => $result->transactionId->toString(),
+            'accountId' => $result->accountId->toString(),
+            'categoryId' => $result->categoryId->toString(),
+            'period' => $result->period->toString(),
+        ]);
+
     }
 }

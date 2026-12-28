@@ -30,4 +30,13 @@ interface CategoryBudgetProjectionStore
 
     // Removes every row; used only before a rebuild from the event stream
     public function clear(): void;
+
+    public function closePeriod(Period $period, CategoryId $categoryId, int $sequenceNumber): void;
+
+    public function applyCarryOver(Period $period, CategoryId $categoryId, Money $amount, int $sequenceNumber): void;
+
+    public function refund(Period $period, CategoryId $categoryId, Money $amount, int $sequenceNumber): void;
+
+    // BudgetRolledOver: no figures change, but the event counts as applied, so the next one is not seen as a gap
+    public function advanceSequence(Period $period, CategoryId $categoryId, int $sequenceNumber): void;
 }

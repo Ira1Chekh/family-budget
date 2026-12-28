@@ -5,7 +5,7 @@ namespace App\Transactions\Application\Port\Out;
 use App\Shared\Domain\ValueObjects\AccountId;
 use App\Shared\Domain\ValueObjects\CategoryId;
 use App\Shared\Domain\ValueObjects\Money;
-use App\Transactions\Domain\ValueObjects\TransactionId;
+use App\Shared\Domain\ValueObjects\TransactionId;
 
 interface TransactionProjectionStore
 {

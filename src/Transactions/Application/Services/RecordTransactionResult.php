@@ -3,7 +3,7 @@
 namespace App\Transactions\Application\Services;
 
 use App\Shared\Domain\ValueObjects\Money;
-use App\Transactions\Domain\ValueObjects\TransactionId;
+use App\Shared\Domain\ValueObjects\TransactionId;
 
 final readonly class RecordTransactionResult
 {

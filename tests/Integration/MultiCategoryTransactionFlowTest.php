@@ -95,7 +95,7 @@ final class MultiCategoryTransactionFlowTest extends WebTestCase
 
         // Budget untouched: no CategoryBudgetConsumptionRecorded was applied (still only the CategoryBudgetDefined)
         self::assertSame(
-            ['limit_amount' => '500.0000', 'spent_amount' => '0.0000', 'is_exceeded' => false, 'last_sequence_number' => 1],
+            ['limit_amount' => '500.0000', 'spent_amount' => '0.0000', 'is_exceeded' => false, 'is_closed' => false, 'last_sequence_number' => 1],
             $this->budgetRowInProjection($categoryId, $this->period),
         );
         self::assertEquals(0, $this->budgetsByCategory()[$categoryId]['spent']);

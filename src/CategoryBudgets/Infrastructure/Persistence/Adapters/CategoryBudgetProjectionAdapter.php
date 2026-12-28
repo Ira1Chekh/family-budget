@@ -124,7 +124,7 @@ final class CategoryBudgetProjectionAdapter implements CategoryBudgetProjectionS
     {
         $rows = $this->connection->fetchAllAssociative(
             'SELECT period, category_id, limit_amount, spent_amount, limit_amount - spent_amount AS remaining_amount,
-                    is_exceeded, last_sequence_number
+                    is_exceeded, is_closed, last_sequence_number
                FROM category_budgets_projection
               WHERE period = :period
               ORDER BY category_id',
@@ -167,7 +167,105 @@ final class CategoryBudgetProjectionAdapter implements CategoryBudgetProjectionS
             spentAmount: (string) $row['spent_amount'],
             remainingAmount: (string) $row['remaining_amount'],
             isExceeded: (bool) $row['is_exceeded'],
+            isClosed: (bool) $row['is_closed'],
             version: (int) $row['last_sequence_number'],
         );
+    }
+
+    public function closePeriod(Period $period, CategoryId $categoryId, int $sequenceNumber): void
+    {
+        $updated = $this->connection->executeStatement(
+            'UPDATE category_budgets_projection
+                SET is_closed = true,
+                    last_sequence_number = :sequenceNumber
+              WHERE period = :period
+                AND category_id = :categoryId
+                AND last_sequence_number = :previousSequenceNumber',
+            [
+                'period' => $period->toString(),
+                'categoryId' => $categoryId->toString(),
+                'sequenceNumber' => $sequenceNumber,
+                'previousSequenceNumber' => $sequenceNumber - 1,
+            ],
+            [
+                'sequenceNumber' => ParameterType::INTEGER,
+                'previousSequenceNumber' => ParameterType::INTEGER,
+            ],
+        );
+
+        $this->ensureApplied($updated, $period, $categoryId, $sequenceNumber);
+    }
+
+    public function applyCarryOver(Period $period, CategoryId $categoryId, Money $amount, int $sequenceNumber): void
+    {
+        $updated = $this->connection->executeStatement(
+            'UPDATE category_budgets_projection
+                SET limit_amount = limit_amount + CAST(:amount AS NUMERIC),
+                    last_sequence_number = :sequenceNumber
+              WHERE period = :period
+                AND category_id = :categoryId
+                AND last_sequence_number = :previousSequenceNumber',
+            [
+                'period' => $period->toString(),
+                'categoryId' => $categoryId->toString(),
+                'amount' => $amount->amount(),
+                'sequenceNumber' => $sequenceNumber,
+                'previousSequenceNumber' => $sequenceNumber - 1,
+            ],
+            [
+                'sequenceNumber' => ParameterType::INTEGER,
+                'previousSequenceNumber' => ParameterType::INTEGER,
+            ],
+        );
+
+        $this->ensureApplied($updated, $period, $categoryId, $sequenceNumber);
+    }
+
+    public function refund(Period $period, CategoryId $categoryId, Money $amount, int $sequenceNumber): void
+    {
+        $updated = $this->connection->executeStatement(
+            'UPDATE category_budgets_projection
+                SET spent_amount = spent_amount - CAST(:amount AS NUMERIC),
+                    last_sequence_number = :sequenceNumber
+              WHERE period = :period
+                AND category_id = :categoryId
+                AND last_sequence_number = :previousSequenceNumber',
+            [
+                'period' => $period->toString(),
+                'categoryId' => $categoryId->toString(),
+                'amount' => $amount->amount(),
+                'sequenceNumber' => $sequenceNumber,
+                'previousSequenceNumber' => $sequenceNumber - 1,
+            ],
+            [
+                'sequenceNumber' => ParameterType::INTEGER,
+                'previousSequenceNumber' => ParameterType::INTEGER,
+            ],
+        );
+
+        $this->ensureApplied($updated, $period, $categoryId, $sequenceNumber);
+    }
+
+    public function advanceSequence(Period $period, CategoryId $categoryId, int $sequenceNumber): void
+    {
+        $updated = $this->connection->executeStatement(
+            'UPDATE category_budgets_projection
+                SET last_sequence_number = :sequenceNumber
+              WHERE period = :period
+                AND category_id = :categoryId
+                AND last_sequence_number = :previousSequenceNumber',
+            [
+                'period' => $period->toString(),
+                'categoryId' => $categoryId->toString(),
+                'sequenceNumber' => $sequenceNumber,
+                'previousSequenceNumber' => $sequenceNumber - 1,
+            ],
+            [
+                'sequenceNumber' => ParameterType::INTEGER,
+                'previousSequenceNumber' => ParameterType::INTEGER,
+            ],
+        );
+
+        $this->ensureApplied($updated, $period, $categoryId, $sequenceNumber);
     }
 }

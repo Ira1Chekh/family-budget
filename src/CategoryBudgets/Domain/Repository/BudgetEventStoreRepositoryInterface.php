@@ -24,4 +24,6 @@ interface BudgetEventStoreRepositoryInterface
     public function loadAll(): iterable;
 
     public function findByPeriodAndCategory(Period $period, CategoryId $categoryId): ?CategoryBudget;
+
+    public function getCategoriesIdsFromPeriod(Period $period): array;
 }

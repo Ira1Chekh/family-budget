@@ -17,10 +17,10 @@ use App\CategoryBudgets\Infrastructure\Persistence\Repository\BudgetEventStoreRe
 use App\Shared\Domain\Event\StoredEvent;
 use App\Shared\Domain\ValueObjects\AccountId;
 use App\Shared\Domain\ValueObjects\CategoryId;
+use App\Shared\Domain\ValueObjects\TransactionId;
 use App\Tests\Integration\Support\ApiTestHelpers;
 use App\Transactions\Domain\Events\TransactionRecorded;
 use App\Transactions\Domain\Repository\TransactionEventStoreRepositoryInterface;
-use App\Transactions\Domain\ValueObjects\TransactionId;
 use Doctrine\ODM\MongoDB\DocumentManager;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -186,6 +186,11 @@ final class TransactionControllerTest extends WebTestCase
             public function findByPeriodAndCategory(Period $period, CategoryId $categoryId): ?CategoryBudget
             {
                 return $this->inner->findByPeriodAndCategory($period, $categoryId);
+            }
+
+            public function getCategoriesIdsFromPeriod(Period $period): array
+            {
+                return $this->inner->getCategoriesIdsFromPeriod($period);
             }
         };
         // Swap BEFORE the first request: a service the container has already created cannot be replaced.

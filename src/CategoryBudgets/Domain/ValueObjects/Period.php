@@ -59,4 +59,17 @@ final readonly class Period
         return $this->year === $other->year
             && $this->month === $other->month;
     }
+
+    public function next(): self
+    {
+        if ($this->month < 12) {
+            $nextMonth = $this->month + 1;
+
+            return new self($this->year, $nextMonth);
+        }
+
+        $nextYear = $this->year + 1;
+
+        return new self($nextYear, 1);
+    }
 }
