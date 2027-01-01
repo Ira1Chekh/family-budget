@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Accounts\Application\Services;
 
+use App\Accounts\Application\Exceptions\AccountAccessDeniedException;
 use App\Accounts\Application\Exceptions\IdempotencyKeyInProgressException;
 use App\Accounts\Application\Exceptions\IdempotencyKeyReusedException;
 use App\Accounts\Application\Handlers\AccountsProjectionHandler;
@@ -11,12 +12,15 @@ use App\Accounts\Application\Port\Out\IdempotencyKeyStore;
 use App\Accounts\Domain\Entities\Account;
 use App\Accounts\Domain\Exceptions\AccountNotFoundException;
 use App\Accounts\Domain\Repository\AccountEventStoreRepositoryInterface;
+use App\Shared\Domain\Exception\ConcurrencyConflictException;
 use App\Shared\Domain\ValueObjects\AccountId;
 use App\Shared\Domain\ValueObjects\Money;
 use App\Shared\Domain\ValueObjects\UserId;
 
 final class AccountService
 {
+    private const int MAX_SHARE_ATTEMPTS = 3;
+
     public function __construct(
         private AccountEventStoreRepositoryInterface $accountEventStoreRepository,
         private AccountsProjectionHandler $accountsProjectionHandler,
@@ -74,26 +78,65 @@ final class AccountService
         return new CreateAccountResult($accountId, replayed: false);
     }
 
-    public function depositToAccount(AccountId $accountId, Money $amount): void
+    public function depositToAccount(AccountId $accountId, UserId $authId, Money $amount): void
     {
-        $storedEvents = $this->accountEventStoreRepository->loadEvents($accountId);
-        if ($storedEvents === []) {
-            throw new AccountNotFoundException();
+        $account = $this->getAccount($accountId);
+        if (!$account->isOwnedBy($authId)) {
+            throw new AccountAccessDeniedException();
         }
-        $account = Account::rehydrate($storedEvents);
-        $account->deposit($amount);
+        $account->deposit($authId, $amount);
         $this->save($accountId, $account);
     }
 
-    public function withdrawFromAccount(AccountId $accountId, Money $amount): void
+    public function withdrawFromAccount(AccountId $accountId, UserId $authId, Money $amount): void
+    {
+        $account = $this->getAccount($accountId);
+        if (!$account->isOwnedBy($authId)) {
+            throw new AccountAccessDeniedException();
+        }
+        $account->withdraw($authId, $amount);
+        $this->save($accountId, $account);
+    }
+
+    /**
+     * On a stale write the whole share is repeated on the reloaded account, so a concurrent change is never lost
+     * and the client does not have to repeat the request.
+     *
+     * @throws ConcurrencyConflictException when every attempt lost the race
+     */
+    public function shareAccount(AccountId $accountId, UserId $authId, UserId $newOwnerId): void
+    {
+        for ($attempt = 1; ; ++$attempt) {
+            try {
+                $this->shareOnce($accountId, $authId, $newOwnerId);
+
+                return;
+            } catch (ConcurrencyConflictException $e) {
+                if ($attempt >= self::MAX_SHARE_ATTEMPTS) {
+                    throw $e;
+                }
+            }
+        }
+    }
+
+    private function shareOnce(AccountId $accountId, UserId $authId, UserId $newOwnerId): void
+    {
+        $account = $this->getAccount($accountId);
+        if (!$account->isOwnedBy($authId)) {
+            throw new AccountAccessDeniedException();
+        }
+        $account->share($authId, $newOwnerId);
+        $this->save($accountId, $account);
+    }
+
+    private function getAccount(AccountId $accountId): Account
     {
         $storedEvents = $this->accountEventStoreRepository->loadEvents($accountId);
         if ($storedEvents === []) {
             throw new AccountNotFoundException();
         }
-        $account = Account::rehydrate($storedEvents);
-        $account->withdraw($amount);
-        $this->save($accountId, $account);
+
+        return Account::rehydrate($storedEvents);
     }
 
     // Event store first (source of truth), then the read model - synchronously, in event order

@@ -5,12 +5,14 @@ namespace App\Transactions\Application\Command;
 use App\Shared\Domain\ValueObjects\AccountId;
 use App\Shared\Domain\ValueObjects\CategoryId;
 use App\Shared\Domain\ValueObjects\Money;
+use App\Shared\Domain\ValueObjects\UserId;
 
 final readonly class RecordTransactionCommand
 {
     public function __construct(
         private AccountId $accountId,
         private CategoryId $categoryId,
+        private UserId $ownerId,
         private Money $amount,
         private ?string $description,
         // Taken from the injectable clock, never from the client; determines the budget period
@@ -33,6 +35,11 @@ final readonly class RecordTransactionCommand
     public function categoryId(): CategoryId
     {
         return $this->categoryId;
+    }
+
+    public function ownerId(): UserId
+    {
+        return $this->ownerId;
     }
 
     public function amount(): Money

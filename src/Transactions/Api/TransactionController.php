@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Transactions\Api;
 
+use App\Shared\Api\ActingUser;
 use App\Shared\Domain\ValueObjects\AccountId;
 use App\Shared\Domain\ValueObjects\CategoryId;
 use App\Shared\Domain\ValueObjects\Money;
+use App\Shared\Domain\ValueObjects\UserId;
 use App\Transactions\Api\Requests\CreateTransactionRequest;
 use App\Transactions\Application\Command\RecordTransactionCommand;
 use App\Transactions\Application\Port\Out\TransactionView;
@@ -33,10 +35,12 @@ final class TransactionController
     // Malformed input is 400 here (course contract); the shared listener renders it as { "error", "message" }
     public function save(
         #[MapRequestPayload(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] CreateTransactionRequest $request,
+        #[ActingUser] UserId $authId
     ): JsonResponse {
         $cmd = new RecordTransactionCommand(
             accountId: AccountId::fromString($request->accountId),
             categoryId: CategoryId::fromString($request->categoryId),
+            ownerId: $authId,
             amount: Money::fromString((string) $request->amount),
             description: $request->description,
             occurredAt: $this->clock->now(),
@@ -57,9 +61,9 @@ final class TransactionController
     }
 
     #[Route('/accounts/{id}/transactions', name: 'account_transactions_list', requirements: ['id' => Requirement::UUID], methods: ['GET'])]
-    public function getAccountTransactions(string $id): JsonResponse
+    public function getAccountTransactions(string $id, #[ActingUser] UserId $authId): JsonResponse
     {
-        $transactions = $this->transactionQueryService->getListByAccountId(AccountId::fromString($id));
+        $transactions = $this->transactionQueryService->getListByAccountId(AccountId::fromString($id), $authId);
 
         return new JsonResponse(array_map(
             static fn (TransactionView $transaction): array => [

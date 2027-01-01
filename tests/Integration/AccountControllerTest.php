@@ -30,35 +30,36 @@ use Symfony\Component\Uid\Uuid;
 final class AccountControllerTest extends WebTestCase
 {
     private KernelBrowser $client;
+    // Sent as X-User-Id with every request
+    private string $userId;
 
     protected function setUp(): void
     {
         $this->client = static::createClient();
+        $this->userId = Uuid::v4()->toRfc4122();
     }
 
     #[TestDox('createAccountAndRetrieveById')]
     public function testCreateAccountAndRetrieveById(): void
     {
-        $ownerId = Uuid::v4()->toRfc4122();
-
-        $this->post('/accounts', ['ownerId' => $ownerId, 'initialAmount' => 100]);
+        $this->post('/accounts', ['initialAmount' => 100]);
         self::assertResponseStatusCodeSame(201);
         $id = $this->json()['id'] ?? null;
         self::assertIsString($id);
         self::assertTrue(Uuid::isValid($id));
 
-        $this->client->request('GET', '/accounts/'.$id);
+        $this->get('/accounts/'.$id);
         self::assertResponseIsSuccessful();
         $body = $this->json();
         self::assertSame($id, $body['id']);
-        self::assertSame($ownerId, $body['ownerId']);
+        self::assertSame([$this->userId], $body['ownerIds']);
         // Amounts travel as JSON numbers
         self::assertEquals(100, $body['balance']);
 
         // The row is in accounts_projection, read through the projection adapter, not through the API
         $row = $this->views()->findById(AccountId::fromString($id));
         self::assertNotNull($row);
-        self::assertSame($ownerId, $row->ownerId);
+        self::assertSame([$this->userId], $row->ownerIds);
         self::assertSame('100.0000', $row->balance);
     }
 
@@ -73,7 +74,7 @@ final class AccountControllerTest extends WebTestCase
         $this->post("/accounts/$id/withdraw", ['amount' => 30]);
         self::assertResponseStatusCodeSame(204);
 
-        $this->client->request('GET', '/accounts/'.$id);
+        $this->get('/accounts/'.$id);
         self::assertResponseIsSuccessful();
         self::assertEquals(120, $this->json()['balance']);
 
@@ -103,6 +104,11 @@ final class AccountControllerTest extends WebTestCase
             public function applyIfNewer(AccountId $accountId, Money $delta, int $sequenceNumber): void
             {
                 $this->calls[] = 'applyIfNewer';
+            }
+
+            public function addOwner(AccountId $accountId, UserId $newOwnerId, int $sequenceNumber): void
+            {
+                $this->calls[] = 'addOwner';
             }
         };
         // Must happen before the request instantiates AccountService
@@ -149,7 +155,7 @@ final class AccountControllerTest extends WebTestCase
     {
         $this->openAccount(0);
 
-        $this->post('/accounts', ['ownerId' => Uuid::v4()->toRfc4122(), 'initialAmount' => -1]);
+        $this->post('/accounts', ['initialAmount' => -1]);
         self::assertResponseStatusCodeSame(400);
         self::assertSame('invalid-input', $this->json()['error']);
     }
@@ -171,7 +177,7 @@ final class AccountControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
         self::assertJsonStringEqualsJsonString('{"error":"account-not-found","message":"Account not found"}', (string) $this->client->getResponse()->getContent());
 
-        $this->client->request('GET', "/accounts/$unknown");
+        $this->get("/accounts/$unknown");
         self::assertResponseStatusCodeSame(404);
         self::assertJsonStringEqualsJsonString('{"error":"account-not-found","message":"Account not found"}', (string) $this->client->getResponse()->getContent());
     }
@@ -185,7 +191,7 @@ final class AccountControllerTest extends WebTestCase
 
     private function openAccount(float $initialAmount): string
     {
-        $this->post('/accounts', ['ownerId' => Uuid::v4()->toRfc4122(), 'initialAmount' => $initialAmount]);
+        $this->post('/accounts', ['initialAmount' => $initialAmount]);
         self::assertResponseStatusCodeSame(201);
 
         return $this->json()['id'];
@@ -217,7 +223,12 @@ final class AccountControllerTest extends WebTestCase
      */
     private function post(string $uri, array $body): void
     {
-        $this->client->request('POST', $uri, server: ['CONTENT_TYPE' => 'application/json'], content: json_encode($body, JSON_THROW_ON_ERROR));
+        $this->client->request('POST', $uri, server: ['CONTENT_TYPE' => 'application/json', 'HTTP_X_USER_ID' => $this->userId], content: json_encode($body, JSON_THROW_ON_ERROR));
+    }
+
+    private function get(string $uri): void
+    {
+        $this->client->request('GET', $uri, server: ['HTTP_X_USER_ID' => $this->userId]);
     }
 
     /**

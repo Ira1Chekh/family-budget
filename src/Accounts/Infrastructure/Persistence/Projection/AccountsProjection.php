@@ -15,15 +15,16 @@ use Symfony\Component\Uid\Uuid;
 #[ORM\Entity]
 #[ORM\Table(name: 'accounts_projection')]
 #[ORM\Index(name: 'idx_accounts_projection_seq', columns: ['last_sequence_number'])]
-#[ORM\Index(name: 'idx_accounts_projection_owner', columns: ['owner'])]
+#[ORM\Index(name: 'idx_accounts_projection_owners', columns: ['owners'])]
 class AccountsProjection
 {
     #[ORM\Id]
     #[ORM\Column(type: 'uuid', unique: true)]
     private Uuid $accountId;
 
-    #[ORM\Column(type: 'text')]
-    private string $owner;
+    /** @var list<string> */
+    #[ORM\Column(type: 'json', options: ['jsonb' => true])]
+    private array $owners;
 
     #[ORM\Column(type: 'decimal', precision: 20, scale: 4, options: ['default' => 0])]
     private string $balance;

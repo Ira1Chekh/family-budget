@@ -7,6 +7,7 @@ namespace App\Transactions\Application\Services;
 use App\Accounts\Application\Port\Out\AccountViews;
 use App\Accounts\Domain\Exceptions\AccountNotFoundException;
 use App\Shared\Domain\ValueObjects\AccountId;
+use App\Shared\Domain\ValueObjects\UserId;
 use App\Transactions\Application\Port\Out\TransactionView;
 use App\Transactions\Application\Port\Out\TransactionViews;
 
@@ -23,9 +24,11 @@ final class TransactionQueryService
      *
      * @throws AccountNotFoundException
      */
-    public function getListByAccountId(AccountId $accountId): array
+    public function getListByAccountId(AccountId $accountId, UserId $authId): array
     {
-        if (null === $this->accountViews->findById($accountId)) {
+        $account = $this->accountViews->findById(accountId: $accountId);
+
+        if (null === $account || !in_array($authId->toString(), $account->ownerIds, true)) {
             throw new AccountNotFoundException();
         }
 

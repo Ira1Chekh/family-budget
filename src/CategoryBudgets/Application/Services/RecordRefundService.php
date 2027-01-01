@@ -2,6 +2,7 @@
 
 namespace App\CategoryBudgets\Application\Services;
 
+use App\Accounts\Application\Exceptions\AccountAccessDeniedException;
 use App\Accounts\Application\Handlers\AccountsProjectionHandler;
 use App\Accounts\Domain\Entities\Account;
 use App\Accounts\Domain\Exceptions\AccountNotFoundException;
@@ -46,8 +47,18 @@ final class RecordRefundService
 
         /** @var TransactionRecorded $transactionRecorded */
         $transactionRecorded = $events[0]->event();
-        $categoryId = $transactionRecorded->categoryId();
+
         $accountId = $transactionRecorded->accountId();
+        $accountEvents = $this->accountEventStoreRepository->loadEvents($accountId);
+        if (empty($accountEvents)) {
+            throw new AccountNotFoundException();
+        }
+        $account = Account::rehydrate($accountEvents);
+        if (!$account->isOwnedBy($command->ownerId())) {
+            throw new AccountAccessDeniedException();
+        }
+
+        $categoryId = $transactionRecorded->categoryId();
         $transactionOccurredAt = $transactionRecorded->occurredAt();
         $transactionPeriod = new Period(
             (int) $transactionOccurredAt->format('Y'),
@@ -73,12 +84,8 @@ final class RecordRefundService
             }
         }
 
-        $accountEvents = $this->accountEventStoreRepository->loadEvents($accountId);
-        if (empty($accountEvents)) {
-            throw new AccountNotFoundException();
-        }
-        $account = Account::rehydrate($accountEvents);
-        $account->refund($amount, $now);
+
+        $account->refund($command->ownerId(), $amount, $now);
 
         if ($changedBudget !== null) {
             $this->saveBudget($changedBudget);

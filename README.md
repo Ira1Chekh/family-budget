@@ -73,11 +73,26 @@ The `app` container overrides these with Docker hostnames (`mongo`, `postgres`, 
 
 ## Running tests
 
+The services must be running (`docker compose up -d`). These commands do not touch your development data:
+
 ```bash
-docker compose exec app php bin/phpunit
+# Unit tests: no database
+docker compose exec app php bin/phpunit --exclude-group integration
+
+# Integration tests: throwaway MongoDB and PostgreSQL containers, migrated before the run and removed after it
+bin/integration-tests.sh
 ```
 
-This runs both the unit and the integration test suites.
+Extra arguments of the script go to PHPUnit, for example a single file or test:
+
+```bash
+bin/integration-tests.sh tests/Integration/AccountControllerTest.php
+bin/integration-tests.sh --filter testUnknownAccountReturns404Json
+```
+
+> **Do not run `php bin/phpunit` without `--exclude-group integration` in the `app` container.** The integration
+> tests then write to the development MongoDB (`budget`) and to `budget_test` in PostgreSQL. `--testsuite unit` alone
+> is not enough: some tests in `tests/CategoryBudgets` also use the databases.
 
 ## Reset all data
 

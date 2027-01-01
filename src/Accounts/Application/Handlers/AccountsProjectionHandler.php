@@ -6,6 +6,7 @@ namespace App\Accounts\Application\Handlers;
 
 use App\Accounts\Application\Port\Out\AccountProjectionStore;
 use App\Accounts\Domain\Events\AccountOpened;
+use App\Accounts\Domain\Events\AccountShared;
 use App\Accounts\Domain\Events\MoneyDeposited;
 use App\Accounts\Domain\Events\MoneyWithdrawn;
 use App\Accounts\Domain\Events\RefundCredited;
@@ -48,6 +49,11 @@ final class AccountsProjectionHandler
                 accountId: $event->accountId(),
                 delta: $event->money(),
                 sequenceNumber: $sequenceNumber,
+            ),
+            $event instanceof AccountShared => $this->projectionStore->addOwner(
+              accountId: $event->accountId(),
+              newOwnerId: $event->newOwnerId(),
+              sequenceNumber: $sequenceNumber,
             ),
             default => throw new \LogicException(sprintf('Accounts projection cannot apply unknown event %s', $event::class)),
         };

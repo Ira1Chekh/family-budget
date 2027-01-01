@@ -137,7 +137,7 @@ final class AccountIdempotencyTest extends WebTestCase
 
     private function create(string $ownerId, float|int $initialAmount, ?string $key = null): void
     {
-        $server = ['CONTENT_TYPE' => 'application/json'];
+        $server = ['CONTENT_TYPE' => 'application/json', 'HTTP_X_USER_ID' => $ownerId];
         if (null !== $key) {
             $server['HTTP_IDEMPOTENCY_KEY'] = $key;
         }
@@ -146,7 +146,7 @@ final class AccountIdempotencyTest extends WebTestCase
             'POST',
             '/accounts',
             server: $server,
-            content: json_encode(['ownerId' => $ownerId, 'initialAmount' => $initialAmount], JSON_THROW_ON_ERROR),
+            content: json_encode(['initialAmount' => $initialAmount], JSON_THROW_ON_ERROR),
         );
     }
 

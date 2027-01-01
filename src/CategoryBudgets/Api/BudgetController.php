@@ -15,9 +15,11 @@ use App\CategoryBudgets\Application\Services\CloseBudgetPeriodService;
 use App\CategoryBudgets\Application\Services\RecordRefundService;
 use App\CategoryBudgets\Domain\Exceptions\InvalidPeriodException;
 use App\CategoryBudgets\Domain\ValueObjects\Period;
+use App\Shared\Api\ActingUser;
 use App\Shared\Domain\ValueObjects\CategoryId;
 use App\Shared\Domain\ValueObjects\Money;
 use App\Shared\Domain\ValueObjects\TransactionId;
+use App\Shared\Domain\ValueObjects\UserId;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -109,11 +111,13 @@ final class BudgetController
 
     #[Route('/budgets/refund', name: 'budget_refund', methods: ['POST'])]
     public function refund(
-        #[MapRequestPayload(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] RefundRequest $request
+        #[MapRequestPayload(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] RefundRequest $request,
+        #[ActingUser] UserId $authId
     ): JsonResponse
     {
         $cmd = new RecordRefundCommand(
             transactionId: TransactionId::fromString($request->transactionId),
+            ownerId: $authId,
             amount: Money::fromString((string) $request->amount),
             occurredAt: $this->clock->now(),
         );

@@ -23,7 +23,7 @@ use Doctrine\DBAL\Types\Types;
 final class AccountProjectionAdapter implements AccountProjectionStore, AccountViews
 {
     private const string SELECT_VIEW =
-        'SELECT account_id, owner, balance, created_date, last_sequence_number FROM accounts_projection';
+        'SELECT account_id, owners, balance, created_date, last_sequence_number FROM accounts_projection';
 
     public function __construct(
         private readonly Connection $connection,
@@ -39,8 +39,8 @@ final class AccountProjectionAdapter implements AccountProjectionStore, AccountV
     ): void {
         // ON CONFLICT instead of find-then-insert: idempotent and race-free in a single statement
         $this->connection->executeStatement(
-            'INSERT INTO accounts_projection (account_id, owner, balance, created_date, last_sequence_number)
-             VALUES (:id, :owner, :balance, :createdDate, :sequenceNumber)
+            'INSERT INTO accounts_projection (account_id, owners, balance, created_date, last_sequence_number)
+             VALUES (:id, jsonb_build_array(CAST(:owner AS TEXT)), :balance, :createdDate, :sequenceNumber)
              ON CONFLICT (account_id) DO NOTHING',
             [
                 'id' => $accountId->toString(),
@@ -77,10 +77,47 @@ final class AccountProjectionAdapter implements AccountProjectionStore, AccountV
             ],
         );
 
-        if (1 === $updated) {
-            return;
+        if (1 !== $updated) {
+            $this->assertAlreadyApplied($accountId, $sequenceNumber);
         }
+    }
 
+    public function addOwner(AccountId $accountId, UserId $newOwnerId, int $sequenceNumber): void
+    {
+        // The balance does not change, but the sequence number must still advance: otherwise the next event is out of order
+        $updated = $this->connection->executeStatement(
+            'UPDATE accounts_projection
+                SET owners = CASE
+                        WHEN owners @> jsonb_build_array(CAST(:newOwner AS TEXT)) THEN owners
+                        ELSE owners || jsonb_build_array(CAST(:newOwner AS TEXT))
+                    END,
+                    last_sequence_number = :sequenceNumber
+              WHERE account_id = :id
+                AND last_sequence_number = :previousSequenceNumber',
+            [
+                'id' => $accountId->toString(),
+                'newOwner' => $newOwnerId->toString(),
+                'sequenceNumber' => $sequenceNumber,
+                'previousSequenceNumber' => $sequenceNumber - 1,
+            ],
+            [
+                'sequenceNumber' => ParameterType::INTEGER,
+                'previousSequenceNumber' => ParameterType::INTEGER,
+            ],
+        );
+
+        if (1 !== $updated) {
+            $this->assertAlreadyApplied($accountId, $sequenceNumber);
+        }
+    }
+
+    /**
+     * Called when an update matched no row: a redelivered event is fine, a gap in the stream is not.
+     *
+     * @throws ProjectionOutOfOrderException
+     */
+    private function assertAlreadyApplied(AccountId $accountId, int $sequenceNumber): void
+    {
         $lastApplied = $this->connection->fetchOne(
             'SELECT last_sequence_number FROM accounts_projection WHERE account_id = :id',
             ['id' => $accountId->toString()],
@@ -109,7 +146,7 @@ final class AccountProjectionAdapter implements AccountProjectionStore, AccountV
     public function findByOwner(UserId $ownerId): array
     {
         $rows = $this->connection->fetchAllAssociative(
-            self::SELECT_VIEW.' WHERE owner = :owner ORDER BY created_date, account_id',
+            self::SELECT_VIEW.' WHERE owners @> jsonb_build_array(CAST(:owner AS TEXT)) ORDER BY created_date, account_id',
             ['owner' => $ownerId->toString()],
         );
 
@@ -123,7 +160,7 @@ final class AccountProjectionAdapter implements AccountProjectionStore, AccountV
     {
         return new AccountView(
             accountId: (string) $row['account_id'],
-            ownerId: (string) $row['owner'],
+            ownerIds: json_decode((string) $row['owners'], true, flags: \JSON_THROW_ON_ERROR),
             balance: (string) $row['balance'],
             createdAt: new \DateTimeImmutable((string) $row['created_date']),
             version: (int) $row['last_sequence_number'],

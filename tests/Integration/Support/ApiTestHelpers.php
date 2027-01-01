@@ -20,12 +20,20 @@ use Symfony\Component\Uid\Uuid;
  */
 trait ApiTestHelpers
 {
+    private ?string $userId = null;
+
+    // The acting user of this test: sent as X-User-Id with every request, so it owns every account opened here
+    private function userId(): string
+    {
+        return $this->userId ??= Uuid::v4()->toRfc4122();
+    }
+
     // ---------------------------------------------------------------------------------------------------------
     // Arrange through the public API
 
     private function openAccount(float $initialAmount): string
     {
-        $this->post('/accounts', ['ownerId' => Uuid::v4()->toRfc4122(), 'initialAmount' => $initialAmount]);
+        $this->post('/accounts', ['initialAmount' => $initialAmount]);
         self::assertResponseStatusCodeSame(201);
 
         return $this->json()['id'];
@@ -106,12 +114,12 @@ trait ApiTestHelpers
      */
     private function post(string $uri, array $body): void
     {
-        $this->client->request('POST', $uri, server: ['CONTENT_TYPE' => 'application/json'], content: json_encode($body, JSON_THROW_ON_ERROR));
+        $this->client->request('POST', $uri, server: ['CONTENT_TYPE' => 'application/json', 'HTTP_X_USER_ID' => $this->userId()], content: json_encode($body, JSON_THROW_ON_ERROR));
     }
 
     private function get(string $uri): void
     {
-        $this->client->request('GET', $uri);
+        $this->client->request('GET', $uri, server: ['HTTP_X_USER_ID' => $this->userId()]);
     }
 
     /**

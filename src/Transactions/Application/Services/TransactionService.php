@@ -2,6 +2,7 @@
 
 namespace App\Transactions\Application\Services;
 
+use App\Accounts\Application\Exceptions\AccountAccessDeniedException;
 use App\Accounts\Application\Handlers\AccountsProjectionHandler;
 use App\Accounts\Domain\Entities\Account;
 use App\Accounts\Domain\Exceptions\AccountNotFoundException;
@@ -53,12 +54,15 @@ final class TransactionService
         $now = $command->occurredAt()->setTimezone(new DateTimeZone('UTC'));
 
         $account = $this->getAccount($command->accountId());
+        if (!$account->isOwnedBy($command->ownerId())) {
+            throw new AccountAccessDeniedException();
+        }
         if ([] === $this->categoryEventStoreRepository->loadEvents($command->categoryId())) {
             throw new CategoryNotFoundException();
         }
         $budget = $this->findCurrentBudget($now, $command->categoryId());
 
-        $account->withdraw($command->amount(), $now);
+        $account->withdraw($command->ownerId(), $command->amount(), $now);
         $budget?->recordSpending($command->amount(), $now);
 
         $storedAccountEvents = $this->accountEventStoreRepository->saveEvents(
@@ -123,7 +127,7 @@ final class TransactionService
             $budget->clearDomainEvents();
         } catch (\Throwable $exception) {
             $account = $this->getAccount($command->accountId());
-            $account->compensateWithdrawal($command->amount(), $now);
+            $account->compensateWithdrawal($command->ownerId(), $command->amount(), $now);
             $storedEvents = $this->accountEventStoreRepository->saveEvents(
                 accountId: $account->getAccountId(),
                 newEvents: $account->getDomainEvents(),

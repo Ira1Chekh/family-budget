@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Accounts\Api;
 
 use App\Accounts\Api\Requests\CreateAccountRequest;
+use App\Accounts\Api\Requests\ShareAccountRequest;
 use App\Accounts\Api\Requests\UpdateAccountRequest;
+use App\Accounts\Application\Port\Out\AccountView;
 use App\Accounts\Application\Services\AccountQueryService;
 use App\Accounts\Application\Services\AccountService;
+use App\Shared\Api\ActingUser;
 use App\Shared\Domain\ValueObjects\AccountId;
 use App\Shared\Domain\ValueObjects\Money;
 use App\Shared\Domain\ValueObjects\UserId;
@@ -31,14 +34,17 @@ final class AccountController
     private const int IDEMPOTENCY_KEY_MAX_LENGTH = 255;
 
     #[Route('/accounts', name: 'account_save', methods: ['POST'])]
-    public function save(#[MapRequestPayload(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] CreateAccountRequest $request, Request $httpRequest): JsonResponse
+    public function save(
+        #[MapRequestPayload(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] CreateAccountRequest $request,
+        Request $httpRequest,
+        #[ActingUser] UserId $authId
+    ): JsonResponse
     {
-        $ownerId = UserId::fromString($request->ownerId);
         $initialAmount = Money::fromString((string) $request->initialAmount);
 
         // Optional header: without it the behaviour is exactly the plain create
         if (!$httpRequest->headers->has(self::IDEMPOTENCY_HEADER)) {
-            return self::created($this->accountService->createAccount($ownerId, $initialAmount), 201);
+            return self::created($this->accountService->createAccount($authId, $initialAmount), 201);
         }
 
         $key = trim((string) $httpRequest->headers->get(self::IDEMPOTENCY_HEADER));
@@ -49,7 +55,7 @@ final class AccountController
             );
         }
 
-        $result = $this->accountService->createAccountIdempotently($key, $ownerId, $initialAmount);
+        $result = $this->accountService->createAccountIdempotently($key, $authId, $initialAmount);
 
         // Retry of a request that already created the account: same account, 200 instead of 201
         $response = self::created($result->accountId, $result->replayed ? 200 : 201);
@@ -70,10 +76,15 @@ final class AccountController
     }
 
     #[Route('/accounts/{id}/deposit', name: 'account_deposit', requirements: ['id' => Requirement::UUID], methods: ['POST'])]
-    public function deposit(string $id, #[MapRequestPayload(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] UpdateAccountRequest $request): JsonResponse
+    public function deposit(
+        string $id,
+        #[MapRequestPayload(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] UpdateAccountRequest $request,
+        #[ActingUser] UserId $authId
+    ): JsonResponse
     {
         $this->accountService->depositToAccount(
             accountId: AccountId::fromString($id),
+            authId: $authId,
             amount: Money::fromString((string) $request->amount),
         );
 
@@ -81,27 +92,64 @@ final class AccountController
     }
 
     #[Route('/accounts/{id}/withdraw', name: 'account_withdraw', requirements: ['id' => Requirement::UUID], methods: ['POST'])]
-    public function withdraw(string $id, #[MapRequestPayload(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] UpdateAccountRequest $request): JsonResponse
+    public function withdraw(
+        string $id,
+        #[MapRequestPayload(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] UpdateAccountRequest $request,
+        #[ActingUser] UserId $authId
+    ): JsonResponse
     {
         $this->accountService->withdrawFromAccount(
             accountId: AccountId::fromString($id),
+            authId: $authId,
             amount: Money::fromString((string) $request->amount),
         );
 
         return new JsonResponse(null, 204);
     }
 
-    #[Route('/accounts/{id}', name: 'account_show', requirements: ['id' => Requirement::UUID], methods: ['GET'])]
-    public function show(string $id): JsonResponse
+    #[Route('/accounts/{id}/share', name: 'account_share', requirements: ['id' => Requirement::UUID], methods: ['POST'])]
+    public function share(
+        string $id,
+        #[MapRequestPayload(validationFailedStatusCode: Response::HTTP_BAD_REQUEST)] ShareAccountRequest $request,
+        #[ActingUser] UserId $authId
+    ): JsonResponse
     {
-        $accountView = $this->accountQueryService->getById(AccountId::fromString($id));
+        $this->accountService->shareAccount(
+            accountId: AccountId::fromString($id),
+            authId: $authId,
+            newOwnerId: UserId::fromString($request->newOwnerId),
+        );
+
+        return new JsonResponse(null, 204);
+    }
+
+    #[Route('/accounts/{id}', name: 'account_show', requirements: ['id' => Requirement::UUID], methods: ['GET'])]
+    public function show(string $id, #[ActingUser] UserId $authId): JsonResponse
+    {
+        $accountView = $this->accountQueryService->getAccount(AccountId::fromString($id), $authId);
 
         return new JsonResponse([
             'id' => $accountView->accountId,
-            'ownerId' => $accountView->ownerId,
+            'ownerIds' => $accountView->ownerIds,
             'balance' => (float) $accountView->balance,
             'createdDate' => $accountView->createdAt->format(\DATE_ATOM),
         ]);
+    }
+
+    #[Route('/accounts', name: 'account_list', methods: ['GET'])]
+    public function list(#[ActingUser] UserId $authId): JsonResponse
+    {
+        $accounts = $this->accountQueryService->listAccountsForUser($authId);
+
+        return new JsonResponse(array_map(
+            static fn (AccountView $accountView): array => [
+                'id' => $accountView->accountId,
+                'ownerIds' => $accountView->ownerIds,
+                'balance' => (float) $accountView->balance,
+                'createdDate' => $accountView->createdAt->format(\DATE_ATOM),
+            ],
+            $accounts,
+        ));
     }
 
 }

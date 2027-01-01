@@ -27,9 +27,10 @@ final class AccountTest extends TestCase
 
     public function testDepositIncreasesBalance(): void
     {
-        $account = Account::openAccount(UserId::generate(), Money::fromString('100'));
+        $ownerId = UserId::generate();
+        $account = Account::openAccount($ownerId, Money::fromString('100'));
 
-        $account->deposit(Money::fromString('50'));
+        $account->deposit($ownerId, Money::fromString('50'));
 
         self::assertSame('150.0000', $account->balance()->amount());
         $event = $account->getDomainEvents()[1];
@@ -39,9 +40,10 @@ final class AccountTest extends TestCase
 
     public function testWithdrawWithinBalanceDecreasesIt(): void
     {
-        $account = Account::openAccount(UserId::generate(), Money::fromString('100'));
+        $ownerId = UserId::generate();
+        $account = Account::openAccount($ownerId, Money::fromString('100'));
 
-        $account->withdraw(Money::fromString('30'));
+        $account->withdraw($ownerId, Money::fromString('30'));
 
         self::assertSame('70.0000', $account->balance()->amount());
         $event = $account->getDomainEvents()[1];
@@ -51,10 +53,11 @@ final class AccountTest extends TestCase
 
     public function testWithdrawMoreThanBalanceIsRejected(): void
     {
-        $account = Account::openAccount(UserId::generate(), Money::fromString('100'));
+        $ownerId = UserId::generate();
+        $account = Account::openAccount($ownerId, Money::fromString('100'));
 
         try {
-            $account->withdraw(Money::fromString('101'));
+            $account->withdraw($ownerId, Money::fromString('101'));
             self::fail('Expected InsufficientFundsException');
         } catch (InsufficientFundsException) {
         }
@@ -65,9 +68,10 @@ final class AccountTest extends TestCase
 
     public function testWithdrawExactlyTheBalanceLeavesZero(): void
     {
-        $account = Account::openAccount(UserId::generate(), Money::fromString('100'));
+        $ownerId = UserId::generate();
+        $account = Account::openAccount($ownerId, Money::fromString('100'));
 
-        $account->withdraw(Money::fromString('100'));
+        $account->withdraw($ownerId, Money::fromString('100'));
 
         self::assertTrue($account->balance()->isZero());
         self::assertInstanceOf(MoneyWithdrawn::class, $account->getDomainEvents()[1]);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Accounts\Infrastructure\Persistence\Repository;
 
 use App\Accounts\Domain\Events\AccountOpened;
+use App\Accounts\Domain\Events\AccountShared;
 use App\Accounts\Domain\Events\MoneyDeposited;
 use App\Accounts\Domain\Events\MoneyWithdrawn;
 use App\Accounts\Domain\Events\RefundCredited;
@@ -152,6 +153,7 @@ final class AccountEventStoreRepository implements AccountEventStoreRepositoryIn
     {
         return match (true) {
             $event instanceof AccountOpened => 'AccountOpened',
+            $event instanceof AccountShared => 'AccountShared',
             $event instanceof MoneyDeposited => 'MoneyDeposited',
             $event instanceof MoneyWithdrawn => 'MoneyWithdrawn',
             $event instanceof WithdrawalCompensated => 'WithdrawalCompensated',
@@ -161,9 +163,9 @@ final class AccountEventStoreRepository implements AccountEventStoreRepositoryIn
     }
 
     /**
-     * Only the facts of the event itself (ownerId belongs to AccountOpened only).
+     * ownerId is the acting user (in AccountOpened also the first owner); newOwnerId is the co-owner added by
+     * AccountShared. The owners set itself is never stored: Account rebuilds it from AccountOpened + AccountShared.
      * aggregateId and occurredAt are top-level fields, so they are not repeated here.
-     * Older documents may still carry payload.ownerId on deposit/withdraw events; it is ignored on read.
      *
      * @return array<string, mixed>
      */
@@ -174,11 +176,16 @@ final class AccountEventStoreRepository implements AccountEventStoreRepositoryIn
                 'ownerId' => $event->ownerId()->toString(),
                 'initialAmount' => $event->initialAmount()->amount(),
             ],
+            $event instanceof AccountShared => [
+                'ownerId' => $event->ownerId()->toString(),
+                'newOwnerId' => $event->newOwnerId()->toString(),
+            ],
             $event instanceof MoneyDeposited,
                 $event instanceof MoneyWithdrawn,
                 $event instanceof WithdrawalCompensated,
                 $event instanceof RefundCredited,
             => [
+                'ownerId' => $event->ownerId()?->toString(),
                 'amount' => $event->money()->amount(),
             ],
             default => throw new \LogicException(sprintf('Unsupported account event %s', $event::class)),
@@ -202,33 +209,55 @@ final class AccountEventStoreRepository implements AccountEventStoreRepositoryIn
                     initialAmount: self::money($payload['initialAmount']),
                     occurredAt: $occurredAt,
                 );
+            case 'AccountShared':
+                return new AccountShared(
+                    accountId: $accountId,
+                    ownerId: UserId::fromString((string) $payload['ownerId']),
+                    newOwnerId: UserId::fromString((string) $payload['newOwnerId']),
+                    occurredAt: $occurredAt,
+                );
             case 'MoneyDeposited':
                 return new MoneyDeposited(
                     accountId: $accountId,
+                    ownerId: self::actingUser($payload),
                     amount: self::money($payload['amount']),
                     occurredAt: $occurredAt,
                 );
             case 'MoneyWithdrawn':
                 return new MoneyWithdrawn(
                     accountId: $accountId,
+                    ownerId: self::actingUser($payload),
                     amount: self::money($payload['amount']),
                     occurredAt: $occurredAt,
                 );
             case 'WithdrawalCompensated':
                 return new WithdrawalCompensated(
                     accountId: $accountId,
+                    ownerId: self::actingUser($payload),
                     amount: self::money($payload['amount']),
                     occurredAt: $occurredAt,
                 );
             case 'RefundCredited':
                 return new RefundCredited(
                     accountId: $accountId,
+                    ownerId: self::actingUser($payload),
                     amount: self::money($payload['amount']),
                     occurredAt: $occurredAt,
                 );
             default:
                 throw new \UnexpectedValueException(sprintf('Unknown account event type "%s"', $eventType));
         }
+    }
+
+    /**
+     * Upcasting: money events written before the acting user was tracked have no ownerId.
+     * They are not rewritten in the store and not attributed to anyone.
+     *
+     * @param array<string, mixed> $payload
+     */
+    private static function actingUser(array $payload): ?UserId
+    {
+        return isset($payload['ownerId']) ? UserId::fromString((string) $payload['ownerId']) : null;
     }
 
     // Amounts are stored as decimal strings. Events written before the switch to exact decimals

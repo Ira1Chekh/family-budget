@@ -242,7 +242,7 @@ final class TransactionControllerTest extends WebTestCase
         $this->post('/transactions', ['accountId' => $accountId, 'categoryId' => $rent, 'amount' => '20.5']);
         self::assertResponseStatusCodeSame(201);
 
-        $this->client->request('GET', "/accounts/$accountId/transactions");
+        $this->get("/accounts/$accountId/transactions");
         self::assertResponseIsSuccessful();
         $rows = $this->json();
 
@@ -261,11 +261,11 @@ final class TransactionControllerTest extends WebTestCase
     {
         $accountId = $this->openAccount(1000);
 
-        $this->client->request('GET', "/accounts/$accountId/transactions");
+        $this->get("/accounts/$accountId/transactions");
         self::assertResponseIsSuccessful();
         self::assertSame([], $this->json());
 
-        $this->client->request('GET', '/accounts/'.Uuid::v4()->toRfc4122().'/transactions');
+        $this->get('/accounts/'.Uuid::v4()->toRfc4122().'/transactions');
         self::assertResponseStatusCodeSame(404);
         self::assertSame('account-not-found', $this->json()['error']);
     }

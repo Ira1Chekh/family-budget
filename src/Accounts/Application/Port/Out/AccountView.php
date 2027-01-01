@@ -12,7 +12,7 @@ final readonly class AccountView
 {
     public function __construct(
         public string $accountId,
-        public string $ownerId,
+        public array $ownerIds,
         public string $balance,
         public \DateTimeImmutable $createdAt,
         // Sequence number of the last event applied to this row

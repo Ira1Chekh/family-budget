@@ -31,4 +31,6 @@ interface AccountProjectionStore
      * @throws ProjectionOutOfOrderException when an earlier event of the stream has not been applied yet
      */
     public function applyIfNewer(AccountId $accountId, Money $delta, int $sequenceNumber): void;
+
+    public function addOwner(AccountId $accountId, UserId $newOwnerId, int $sequenceNumber): void;
 }

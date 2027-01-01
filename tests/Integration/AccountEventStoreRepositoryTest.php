@@ -40,8 +40,8 @@ final class AccountEventStoreRepositoryTest extends KernelTestCase
 
         $ownerId = UserId::generate();
         $accountId = $service->createAccount($ownerId, Money::fromString('100'));
-        $service->depositToAccount($accountId, Money::fromString('50'));
-        $service->withdrawFromAccount($accountId, Money::fromString('30'));
+        $service->depositToAccount($accountId, $ownerId, Money::fromString('50'));
+        $service->withdrawFromAccount($accountId, $ownerId, Money::fromString('30'));
 
         $events = $this->repository->loadEvents($accountId);
 
@@ -58,7 +58,7 @@ final class AccountEventStoreRepositoryTest extends KernelTestCase
         self::assertNotNull($view);
         self::assertSame('120.0000', $view->balance);
         self::assertSame(3, $view->version);
-        self::assertSame($ownerId->toString(), $view->ownerId);
+        self::assertSame([$ownerId->toString()], $view->ownerIds);
         self::assertSame([$accountId->toString()], array_map(
             static fn ($v) => $v->accountId,
             self::getContainer()->get(AccountViews::class)->findByOwner($ownerId),
@@ -69,8 +69,8 @@ final class AccountEventStoreRepositoryTest extends KernelTestCase
     {
         $ownerId = UserId::generate();
         $account = Account::openAccount($ownerId, Money::fromString('500'));
-        $account->deposit(Money::fromString('100'));
-        $account->withdraw(Money::fromString('30'));
+        $account->deposit($ownerId, Money::fromString('100'));
+        $account->withdraw($ownerId, Money::fromString('30'));
         $accountId = $this->accountIdOf($account);
 
         $saved = $this->repository->saveEvents($accountId, $account->getDomainEvents(), 0);
@@ -106,13 +106,14 @@ final class AccountEventStoreRepositoryTest extends KernelTestCase
 
     public function testContinuesNumberingFromExpectedVersion(): void
     {
-        $account = Account::openAccount(UserId::generate(), Money::fromString('10'));
+        $ownerId = UserId::generate();
+        $account = Account::openAccount($ownerId, Money::fromString('10'));
         $accountId = $this->accountIdOf($account);
         $this->repository->saveEvents($accountId, $account->getDomainEvents(), 0);
         $account->clearDomainEvents();
 
-        $account->deposit(Money::fromString('5'));
-        $account->deposit(Money::fromString('7'));
+        $account->deposit($ownerId, Money::fromString('5'));
+        $account->deposit($ownerId, Money::fromString('7'));
         $saved = $this->repository->saveEvents($accountId, $account->getDomainEvents(), 1);
 
         self::assertSame([2, 3], array_map(static fn (StoredEvent $e) => $e->sequenceNumber(), $saved));
@@ -121,12 +122,13 @@ final class AccountEventStoreRepositoryTest extends KernelTestCase
 
     public function testRejectsAppendWithStaleExpectedVersion(): void
     {
-        $account = Account::openAccount(UserId::generate(), Money::fromString('10'));
+        $ownerId = UserId::generate();
+        $account = Account::openAccount($ownerId, Money::fromString('10'));
         $accountId = $this->accountIdOf($account);
         $this->repository->saveEvents($accountId, $account->getDomainEvents(), 0);
         $account->clearDomainEvents();
 
-        $account->deposit(Money::fromString('5'));
+        $account->deposit($ownerId, Money::fromString('5'));
 
         try {
             // Version 0 is stale: sequence number 1 is already taken
@@ -142,12 +144,13 @@ final class AccountEventStoreRepositoryTest extends KernelTestCase
 
     public function testRejectsAppendWithExpectedVersionAheadOfStream(): void
     {
-        $account = Account::openAccount(UserId::generate(), Money::fromString('10'));
+        $ownerId = UserId::generate();
+        $account = Account::openAccount($ownerId, Money::fromString('10'));
         $accountId = $this->accountIdOf($account);
         $this->repository->saveEvents($accountId, $account->getDomainEvents(), 0);
         $account->clearDomainEvents();
 
-        $account->deposit(Money::fromString('5'));
+        $account->deposit($ownerId, Money::fromString('5'));
 
         try {
             // Stream is at version 1; appending at 5 would leave a gap in the sequence
